@@ -1,4 +1,6 @@
 import uvicorn
+
+from ..shared.models import BrowserEvent
 from fastapi import FastAPI
 from threading import Thread
 from queue import Queue
@@ -14,7 +16,7 @@ class WindowsAgentServer:
 
     def _register_endpoints(self):
         @self.app.post("/browser_event")
-        async def receive_browser_event(event: dict):
+        async def receive_browser_event(event: BrowserEvent):
             self.event_queue.put(event)
             return {"ok": True}
 
