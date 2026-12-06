@@ -8,7 +8,7 @@ def create_os_events_table(cursor):
         """
         CREATE TABLE IF NOT EXISTS os_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            event_id TEXT,
+            event_id TEXT UNIQUE,
             title TEXT,
             executable TEXT,
             publisher TEXT,

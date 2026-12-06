@@ -3,7 +3,8 @@ from sqlite3 import Connection, Row
 from .sql_queries import UPSERT_EVENTS_QUERY, SELECT_EVENTS_QUERY
 import agents.windows.db.init_db
 import json
-from ..shared.models import BROWSER_EVENTS_ADAPTER, OS_EVENTS_ADAPTER
+from ..shared.models import BROWSER_EVENTS_ADAPTER, OS_EVENTS_ADAPTER, OSEvent
+
 
 class EventRepository:
     def __init__(self, db: Connection):
@@ -34,16 +35,17 @@ class EventRepository:
         pending_events = cursor.fetchall()
            
         return [
-            {
-                "id" : event.event_id, 
-                "title" : event.title, 
-                "executable" : event.executable, 
-                "publisher" : event.publisher, 
-                "event_start_time" : event.event_start_time, 
-                "event_end_time" : event.event_end_time, 
-                "category" : event.type, 
-                "recent_windows" : json.loads(event.previous_events), 
-                "browser_events" : json.loads(event.browser_events), 
-                "sent_at" : event.sent_at, 
-            } for event in pending_events
+            OSEvent(
+                id=event["event_id"], 
+                title=event["title"], 
+                executable=event["executable"], 
+                publisher=event["publisher"], 
+                event_start_time=event["event_start_time"], 
+                event_end_time=event["event_end_time"], 
+                category=event["type"], 
+                recent_windows=json.loads(event["previous_events"]), 
+                browser_events=json.loads(event["browser_events"]), 
+                sent_at=event["sent_at"], 
+            ) 
+            for event in pending_events
         ]

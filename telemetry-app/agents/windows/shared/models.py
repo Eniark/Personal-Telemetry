@@ -13,11 +13,11 @@ class OSEvent(BaseModel):
     title: str
     publisher: str | None = None
     category: str
-    event_start_time: str
-    event_end_time: str | None = None
+    event_start_time: int
+    event_end_time: int | None = None
     recent_windows: list["OSEvent"] = Field(default_factory=list)
     browser_events: list[BrowserEvent] = Field(default_factory=list)
-    sent_at: str | None = None
+    sent_at: int | None = None
 
 BROWSER_EVENTS_ADAPTER = TypeAdapter(list[BrowserEvent])
 OS_EVENTS_ADAPTER = TypeAdapter(list[OSEvent])

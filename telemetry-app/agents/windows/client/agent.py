@@ -121,9 +121,13 @@ class WindowsEventListener:
 
                 try:
                     for event in data:
-                        event.sent_at = datetime.datetime.now().strftime(TIMESTAMP_FORMAT)
-                    response = requests.post(f"http://{TELEMETRY_SERVER_HOST}:{TELEMETRY_SERVER_PORT}/os_event", 
-                                             json=OS_EVENTS_ADAPTER.dump_json(data))
+                        event.sent_at = time.time_ns() // 1_000_000
+                    response = requests.post(
+                        f"http://{TELEMETRY_SERVER_HOST}:{TELEMETRY_SERVER_PORT}/os_event",
+                        data=OS_EVENTS_ADAPTER.dump_json(data),
+                        headers={"Content-Type": "application/json"},
+                        timeout=10
+                    )
                     response.raise_for_status()
 
                     self.repository.upsert_events(events=data, are_acknowledged=True)
@@ -173,7 +177,7 @@ class WindowsEventListener:
                 process_category = self.get_event_category(executable)
                 if self.event:
                     self.event.browser_events.extend(self.collect_browser_events())
-                    self.event.event_end_time = (datetime.datetime.now().strftime(TIMESTAMP_FORMAT))
+                    self.event.event_end_time = time.time_ns() // 1_000_000
                     self.event.recent_windows = list(self.recent_windows)
 
                     recent_events = self.event.model_copy(
@@ -181,7 +185,6 @@ class WindowsEventListener:
                     )
 
                     self.recent_windows.appendleft(recent_events)
-
                     self.event_queue.put(self.event)
 
 
@@ -190,7 +193,7 @@ class WindowsEventListener:
                     title=buffer.value,
                     publisher=publisher_name,
                     category=process_category,
-                    event_start_time=datetime.datetime.now().strftime(TIMESTAMP_FORMAT),
+                    event_start_time=time.time_ns() // 1_000_000,
                 )
 
 

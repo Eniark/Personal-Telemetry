@@ -1,7 +1,7 @@
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
-from datetime import datetime 
+from datetime import datetime, timezone
 from shared.enums import EventType
 from urllib.parse import urlsplit
 
@@ -92,9 +92,8 @@ class EventFeatureExtractor:
         else:
             start_date = event['event_start_time']
             end_date = event['event_end_time']
-
-        start_date = datetime.strptime(start_date, "%Y-%m-%d %H:%M:%S")
-        end_date = datetime.strptime(end_date, "%Y-%m-%d %H:%M:%S")
+        start_date = datetime.fromtimestamp(start_date / 1000, tz=timezone.utc) # start_date os a unix milisecond, so dividing by 1000 to get seconds
+        end_date = datetime.fromtimestamp(end_date / 1000, tz=timezone.utc)
         week_day = start_date.weekday()
         hour = start_date.hour
         duration_seconds = (end_date - start_date).total_seconds()

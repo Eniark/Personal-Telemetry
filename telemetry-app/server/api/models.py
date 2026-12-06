@@ -24,8 +24,8 @@ class OSEventSchema(BaseModel):
     title: str
     publisher: str | None
     category: str
-    event_start_time: str
-    event_end_time: str
+    event_start_time: int
+    event_end_time: int
     recent_windows: list
     browser_events: list[BrowserEventSchema]
 

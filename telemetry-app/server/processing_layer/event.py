@@ -29,12 +29,12 @@ class BrowserEvent(Event):
     @classmethod
     def from_schema(cls, event: BrowserEventSchema) -> "BrowserEvent":
         processing_time = datetime.datetime.now().strftime(TIMESTAMP_FORMAT)
-        event_start_time = convert_date_to_readable_format(event.eventStartTime / 1000)
-        event_end_time = convert_date_to_readable_format(event.eventEndTime / 1000)
+        # event_start_time = convert_date_to_readable_format(event.eventStartTime / 1000)
+        # event_end_time = convert_date_to_readable_format(event.eventEndTime / 1000)
 
         return cls(
-            event_start_time=event_start_time,
-            event_end_time=event_end_time,
+            event_start_time=event.eventStartTime,
+            event_end_time=event.eventEndTime,
             processing_time=processing_time,
             url=event.url,
             title=event.title,
