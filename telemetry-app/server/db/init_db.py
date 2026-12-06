@@ -24,7 +24,7 @@ def create_os_events_table(cursor):
             classification_approved BOOL,
             model_confidence REAL,
             duration_seconds REAL GENERATED ALWAYS AS (
-                unixepoch(end_timestamp) - unixepoch(start_timestamp)
+                unixepoch(event_end_time) - unixepoch(event_start_time)
             ) VIRTUAL
         )
         """)
@@ -47,7 +47,7 @@ def create_browser_events_table(cursor):
             classification_approved BOOL,
             model_confidence REAL,
             duration_seconds REAL GENERATED ALWAYS AS (
-                unixepoch(end_timestamp) - unixepoch(start_timestamp)
+                unixepoch(event_end_time) - unixepoch(event_start_time)
             ) VIRTUAL,
             FOREIGN KEY (os_event_id) REFERENCES os_events(event_id) 
         )
@@ -87,7 +87,7 @@ def create_last_month_view(cursor, table_name, view_name):
                     2
                 ) AS percentage
             FROM browser_events
-            WHERE DATE(event_start_time) >= DATE('now', 'start of month')
+            WHERE DATE(event_start_time) >= DATE('nowend of month')
             GROUP BY class
         """
     )

@@ -1,4 +1,3 @@
-from dataclasses import dataclass, field
 import datetime
 
 from server.api.models import BrowserEventSchema, OSEventSchema, PhoneEventSchema
@@ -6,8 +5,9 @@ from shared.enums import EventType
 from shared.configs import TIMESTAMP_FORMAT
 from shared.utils import convert_date_to_readable_format
 from server.event_classifier.backend.classifier import Classification
+from dataclasses import dataclass, field
 from uuid import uuid4
-
+from pydantic import TypeAdapter
 
 @dataclass(slots=True)
 class Event:
@@ -29,12 +29,12 @@ class BrowserEvent(Event):
     @classmethod
     def from_schema(cls, event: BrowserEventSchema) -> "BrowserEvent":
         processing_time = datetime.datetime.now().strftime(TIMESTAMP_FORMAT)
-        # event_start_time = convert_date_to_readable_format(event.eventStartTime / 1000)
-        # event_end_time = convert_date_to_readable_format(event.eventEndTime / 1000)
+        event_start_time = convert_date_to_readable_format(event.eventStartTime / 1000)
+        event_end_time = convert_date_to_readable_format(event.eventEndTime / 1000)
 
         return cls(
-            event_start_time=event.eventStartTime,
-            event_end_time=event.eventEndTime,
+            event_start_time=event_start_time,
+            event_end_time=event_end_time,
             processing_time=processing_time,
             url=event.url,
             title=event.title,
@@ -49,23 +49,25 @@ class BrowserEvent(Event):
 class OperatingSystemEvent(Event):
     id: str
     description: str | None = None
-    previous_events: list = field(default_factory=list, kw_only=True)
-    related_browser_events: list = field(default_factory=list, kw_only=True)
+    previous_events: list["OperatingSystemEvent"] = field(default_factory=list, kw_only=True)
+    related_browser_events: list[BrowserEvent] = field(default_factory=list, kw_only=True)
 
     @classmethod
     def from_schema(cls, event: OSEventSchema) -> "OperatingSystemEvent":
         processing_time = datetime.datetime.now().strftime(TIMESTAMP_FORMAT)
+        event_start_time = convert_date_to_readable_format(event.event_start_time / 1000)
+        event_end_time = convert_date_to_readable_format(event.event_end_time / 1000)
         return cls(
             process=event.executable,
             title=event.title,
             description=None,
-            event_start_time=event.event_start_time,
-            event_end_time=event.event_end_time,
+            event_start_time=event_start_time,
+            event_end_time=event_end_time,
             processing_time=processing_time,
             category=EventType(event.category),
             publisher=event.publisher,
             id=str(uuid4()),
-            previous_events=event.recent_windows,
+            previous_events=[cls.from_schema(OSEventSchema.model_validate(recent_event)) for recent_event in event.recent_windows],
             related_browser_events=event.browser_events
         )
     
@@ -91,3 +93,6 @@ class PhoneMapper:
             category=EventType.PHONE_OS,
             id=str(uuid4())
         )
+
+# TypeAdapters are used for recursive serialization of objects
+OS_EVENTS_ADAPTER = TypeAdapter(list[OperatingSystemEvent])

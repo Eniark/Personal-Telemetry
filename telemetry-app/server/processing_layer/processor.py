@@ -58,7 +58,7 @@ class EventProcessor:
             
             logger.info(f"[API] Browser Event: {browser_event.title} - {browser_event.url}")
             self.handle_browser_event(browser_event)
-
+        print('222', event.event_start_time)
         self.add_class(event)
         self.events[EventType.OS].append(event)
         logger.info(f"[Event Processor] Added OS Event to tracker: {event.process} - {event.id}")
@@ -70,7 +70,8 @@ class EventProcessor:
             confidence, class_ = classifier.enrich_and_predict(event)
             if class_:
                 break
-        class_ = Classification( # move this upstream to correctly assign the classified_by field 
+
+        class_ = Classification(
             class_=class_,
             classified_by=ClassificationRole.AI,
             classified_at=datetime.datetime.now().strftime(TIMESTAMP_FORMAT),
