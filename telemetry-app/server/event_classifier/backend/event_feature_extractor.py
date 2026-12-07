@@ -86,14 +86,6 @@ class EventFeatureExtractor:
 
     @staticmethod
     def get_time_info(event):
-        # if isinstance(event, Event):
-            # start_date = event.event_start_time
-            # end_date = event.event_end_time
-        # else:
-        #     start_date = event['event_start_time']
-        #     end_date = event['event_end_time']
-
-
         start_date = datetime.strptime(event.event_start_time, "%Y-%m-%d %H:%M:%S")
         end_date = datetime.strptime(event.event_end_time, "%Y-%m-%d %H:%M:%S")
         week_day = start_date.weekday()

@@ -1,7 +1,6 @@
 
 from sqlite3 import Connection, Row
 from .sql_queries import UPSERT_EVENTS_QUERY, SELECT_EVENTS_QUERY
-import agents.windows.db.init_db
 import json
 from ..shared.models import BROWSER_EVENTS_ADAPTER, OS_EVENTS_ADAPTER, OSEvent
 

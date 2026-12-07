@@ -6,9 +6,7 @@ from server.event_classifier.backend.classifier import Classification
 from server.logs.logger import logger
 from typing import Any
 
-import json, sqlite3
-import server.db.init_db
-from dataclasses import asdict
+import sqlite3
 
 class TelemetryRepository:
     def __init__(self, db: Connection):
@@ -17,7 +15,6 @@ class TelemetryRepository:
 
     def insert_events(self, events: dict[EventType, list[OperatingSystemEvent]]) -> bool:
         # in SQLite executemany does not return the list of last inserted IDs.
-        print('EEEE', type(events[EventType.OS][0].previous_events))
         self.db.executemany(INSERT_OS_EVENTS_QUERY, (
             (
                 event.id,
@@ -30,7 +27,8 @@ class TelemetryRepository:
                 event.processing_time,
                 event.category.value,
                 OS_EVENTS_ADAPTER.dump_json(
-                    event.previous_events
+                    event.previous_events,
+                    warnings=False
                 ).decode("utf-8"),
                 event.class_.class_,
                 event.class_.classified_at,

@@ -3,7 +3,6 @@ import time
 import win32con
 import pythoncom
 import requests
-import datetime
 import win32process
 import psutil
 import win32api
@@ -16,12 +15,11 @@ from agents.windows.db.repository import EventRepository
 from dotenv import load_dotenv
 from queue import Queue, Empty
 from collections import deque
-from shared.configs import TIMESTAMP_FORMAT
 from shared.utils import validate_env_variable
 from shared.enums import EventType
-from uuid import uuid4
 from shared.utils import create_db_connection
 from shared.configs import QUEUE_DB_PATH
+from agents.windows.db.init_db import init_db
 load_dotenv()
 
 class WindowsEventListener:
@@ -198,7 +196,8 @@ class WindowsEventListener:
 
 
 if __name__=='__main__':
-
+    if not QUEUE_DB_PATH.is_file():
+        init_db()
     validated_env_vars = validate_env_variable(REQUIRED_ENV_VARS=["WINDOWS_AGENT_SERVER_PORT", "TELEMETRY_SERVER_PORT"])
     WINDOWS_AGENT_SERVER_HOST = validated_env_vars[0]
     TELEMETRY_SERVER_PORT = validated_env_vars[1]

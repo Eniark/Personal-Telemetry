@@ -2,12 +2,9 @@ import datetime
 
 from server.db.repository import TelemetryRepository
 from server.processing_layer.event import BrowserEvent, OperatingSystemEvent, Event
-from server.event_classifier.backend.classifier import Classifier, Classification
+from server.event_classifier.backend.classifier import Classification
 from server.event_classifier.backend.enums import ClassificationRole
 from server.event_classifier.backend.pipeline import ClassifierPipeline
-from shared.utils import convert_date_to_readable_format
-
-
 from shared.enums import EventType
 from shared.configs import TIMESTAMP_FORMAT
 from server.logs.logger import logger

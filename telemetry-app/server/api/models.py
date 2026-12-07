@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from shared.enums import EventType
 
 
 class PhoneEventSchema(BaseModel):
@@ -23,10 +24,11 @@ class OSEventSchema(BaseModel):
     executable: str
     title: str
     publisher: str | None
-    category: str
+    category: EventType
     event_start_time: int
     event_end_time: int
     recent_windows: list
-    browser_events: list[BrowserEventSchema]
+    recent_windows: list["OSEventSchema"] = Field(default_factory=list)
+    browser_events: list[BrowserEventSchema] = Field(default_factory=list)
 
 

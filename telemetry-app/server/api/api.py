@@ -1,7 +1,8 @@
-from fastapi import FastAPI
 import uvicorn
-import server.logs.tracing
 import os
+
+from fastapi import FastAPI
+import server.logs.tracing
 from shared.configs import DB_PATH
 from shared.utils import create_db_connection
 from server.processing_layer.event import PhoneMapper
@@ -11,7 +12,6 @@ from server.api.models import PhoneEventSchema, OSEventSchema
 from server.event_classifier.backend.classifier import HardCodedClassifier, MLClassifier, LLMClassifier
 from server.event_classifier.backend.pipeline import ClassifierPipeline
 from server.event_classifier.backend.event_feature_extractor import EventFeatureExtractor
-
 from shared.utils import validate_env_variable
 from dotenv import load_dotenv
 from server.logs.logger import logger

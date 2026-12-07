@@ -64,10 +64,10 @@ class OperatingSystemEvent(Event):
             event_start_time=event_start_time,
             event_end_time=event_end_time,
             processing_time=processing_time,
-            category=EventType(event.category),
+            category=event.category,
             publisher=event.publisher,
             id=str(uuid4()),
-            previous_events=[cls.from_schema(OSEventSchema.model_validate(recent_event)) for recent_event in event.recent_windows],
+            previous_events=[cls.from_schema(recent_event) for recent_event in event.recent_windows],
             related_browser_events=event.browser_events
         )
     
