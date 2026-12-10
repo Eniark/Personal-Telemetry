@@ -23,6 +23,7 @@ class Classifier(ABC):
             return confidence, predicted_class
         except:
             logger.error(f'[{self.__class__.__name__}] An error occured while classifying event.')
+            return None, None
             
     @abstractmethod
     def _classify(self, event: "EnrichedEvent") -> tuple[float, EventCategory]:
@@ -35,7 +36,7 @@ class HardCodedClassifier(Classifier):
         "Code.exe": EventCategory.STUDYING,
     }
     def _classify(self, event: "EnrichedEvent" = None) -> tuple[float, EventCategory] | None: # This currently works only with OS events
-        class_ = HardCodedClassifier.activity_map.get(event.process)
+        class_ = HardCodedClassifier.activity_map.get(event.process).value
         if class_:
             return (100, class_)
         else:

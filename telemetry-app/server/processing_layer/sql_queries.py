@@ -35,7 +35,9 @@ INSERT_OS_EVENTS_QUERY = """
         classification_approved,
         model_confidence
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(event_id)
+        DO NOTHING;
 """
 
 SELECT_OS_EVENTS_QUERY = """

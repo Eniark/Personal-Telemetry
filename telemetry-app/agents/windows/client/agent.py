@@ -3,7 +3,6 @@ import time
 import win32con
 import pythoncom
 import requests
-import datetime
 import win32process
 import psutil
 import win32api
@@ -11,24 +10,23 @@ import threading
 import os
 
 from .api import WindowsAgentServer
+from ..shared.models import OSEvent, OS_EVENTS_ADAPTER
 from agents.windows.db.repository import EventRepository
 from dotenv import load_dotenv
 from queue import Queue, Empty
 from collections import deque
-from shared.configs import TIMESTAMP_FORMAT
 from shared.utils import validate_env_variable
 from shared.enums import EventType
-from uuid import uuid4
 from shared.utils import create_db_connection
 from shared.configs import QUEUE_DB_PATH
-
+from agents.windows.db.init_db import init_db
 load_dotenv()
 
 class WindowsEventListener:
-    def __init__(self, event_queue: Queue, browser_event_queue: list, queue_repository: EventRepository):
+    def __init__(self, event_queue: Queue, browser_event_queue: Queue, queue_repository: EventRepository):
         self.repository = queue_repository
         self.event_queue = event_queue
-        self.event = {}
+        self.event = None
         self.recent_windows = deque(maxlen=5)
         self.user32 = ctypes.windll.user32
         self.browser_event_queue = browser_event_queue
@@ -48,7 +46,7 @@ class WindowsEventListener:
             ctypes.c_long,
             ctypes.c_uint,
             ctypes.c_uint
-        )(self.__callback)
+        )(self._callback)
 
         self.user32.SetWinEventHook(
             win32con.EVENT_SYSTEM_FOREGROUND, # Starting range of event types to track
@@ -65,7 +63,7 @@ class WindowsEventListener:
         try:
             process = psutil.Process(pid)
             return process.name(), process.exe()
-        except psutil.NoSuchProcess:
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
             return "Unknown", None
 
     def get_event_category(self, executable: str):
@@ -99,30 +97,38 @@ class WindowsEventListener:
             return None
 
     def monitor_queue(self):
-        monitor_thread = threading.Thread(target=self.__monitor_queue, daemon=True) # thread for monitor_queue process
+        monitor_thread = threading.Thread(target=self._monitor_queue, daemon=True) # thread for monitor_queue process
         monitor_thread.start()
 
-    def __monitor_queue(self):
+    def _store_pending_events(self, data):
+        for event in data:
+            event.sent_at = None
+        self.repository.upsert_events(events=data, are_acknowledged=False)
+
+    def _monitor_queue(self):
 
         while True:
             data = [event_queue.get()]
-            pending_events = repository.get_pending_events()
+            pending_events = self.repository.get_pending_events()
             data.extend(pending_events)
             
             try:
                 if time.monotonic() < self.next_retry_at:
-                    for event in data:
-                        event['sent_at'] = None
-                    repository.upsert_events(events=data, are_acknowledged=False)
+                    self._store_pending_events(data)
                     continue
 
                 try:
                     for event in data:
-                        event['sent_at'] = datetime.datetime.now().strftime(TIMESTAMP_FORMAT)
-                    response = requests.post(f"http://{TELEMETRY_SERVER_HOST}:{TELEMETRY_SERVER_PORT}/os_event", json=data)
+                        event.sent_at = time.time_ns() // 1_000_000
+                    response = requests.post(
+                        f"http://{TELEMETRY_SERVER_HOST}:{TELEMETRY_SERVER_PORT}/os_event",
+                        data=OS_EVENTS_ADAPTER.dump_json(data),
+                        headers={"Content-Type": "application/json"},
+                        timeout=10
+                    )
                     response.raise_for_status()
 
-                    repository.upsert_events(events=data, are_acknowledged=True)
+                    self.repository.upsert_events(events=data, are_acknowledged=True)
 
                     self.retry_delay = 60
                     self.next_retry_at = 0
@@ -130,10 +136,7 @@ class WindowsEventListener:
 
                 except requests.RequestException as e:
                     print(f"API is unavailable: {e}")
-                    for event in data:
-                        event['sent_at'] = None
-
-                    repository.upsert_events(events=data, are_acknowledged=False)
+                    self._store_pending_events(data)
 
                     self.next_retry_at = time.monotonic() + self.retry_delay
 
@@ -160,7 +163,7 @@ class WindowsEventListener:
 
         return events
 
-    def __callback(self, hook, event, hwnd, idObject, idChild, thread, time):
+    def _callback(self, hook, event, hwnd, idObject, idChild, thread, _time):
         if hwnd: # the window ID
             length = self.user32.GetWindowTextLengthW(hwnd) # needed for C-language as C requires a fixed size memory buffer
             buffer = ctypes.create_unicode_buffer(length + 1)
@@ -171,29 +174,30 @@ class WindowsEventListener:
                 publisher_name = self.get_publisher_name(absolute_path)
                 process_category = self.get_event_category(executable)
                 if self.event:
-                    self.event["browser_events"].extend(self.collect_browser_events())
-                    self.event["event_end_time"] = (datetime.datetime.now().strftime(TIMESTAMP_FORMAT))
-                    self.event["recent_windows"] = tuple(self.recent_windows)
+                    self.event.browser_events.extend(self.collect_browser_events())
+                    self.event.event_end_time = time.time_ns() // 1_000_000
+                    self.event.recent_windows = list(self.recent_windows)
 
-                    recent_object = self.event.copy()
-                    del recent_object["recent_windows"]
-                    self.recent_windows.appendleft(recent_object)
+                    recent_events = self.event.model_copy(
+                        update={"recent_windows": []}
+                    )
 
+                    self.recent_windows.appendleft(recent_events)
                     self.event_queue.put(self.event)
 
-                self.event = {
-                    "executable": executable,
-                    "title": buffer.value,
-                    "publisher": publisher_name,
-                    "category": process_category,
-                    "event_start_time": datetime.datetime.now().strftime(TIMESTAMP_FORMAT),
-                    "browser_events": [],
-                    "id": str(uuid4())
-                }
+
+                self.event = OSEvent(
+                    executable=executable,
+                    title=buffer.value,
+                    publisher=publisher_name,
+                    category=process_category,
+                    event_start_time=time.time_ns() // 1_000_000,
+                )
 
 
 if __name__=='__main__':
-
+    if not QUEUE_DB_PATH.is_file():
+        init_db()
     validated_env_vars = validate_env_variable(REQUIRED_ENV_VARS=["WINDOWS_AGENT_SERVER_PORT", "TELEMETRY_SERVER_PORT"])
     WINDOWS_AGENT_SERVER_HOST = validated_env_vars[0]
     TELEMETRY_SERVER_PORT = validated_env_vars[1]

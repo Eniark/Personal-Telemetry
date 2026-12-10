@@ -54,16 +54,16 @@ class EventFeatureExtractor:
             return EnrichedEvent(
                 title = event.title,
                 executable = event.process,
-                previous_event_1_publisher = previous_event_1_publisher, 
                 previous_event_1_executable = previous_event_1_executable, 
-                previous_event_2_publisher = previous_event_2_publisher, 
+                previous_event_1_publisher = previous_event_1_publisher, 
                 previous_event_2_executable = previous_event_2_executable, 
-                previous_event_3_publisher = previous_event_3_publisher, 
+                previous_event_2_publisher = previous_event_2_publisher, 
                 previous_event_3_executable = previous_event_3_executable, 
-                previous_event_4_publisher = previous_event_4_publisher, 
+                previous_event_3_publisher = previous_event_3_publisher, 
                 previous_event_4_executable = previous_event_4_executable, 
-                previous_event_5_publisher = previous_event_5_publisher, 
+                previous_event_4_publisher = previous_event_4_publisher, 
                 previous_event_5_executable = previous_event_5_executable, 
+                previous_event_5_publisher = previous_event_5_publisher, 
                 previous_events_num_unique_executables = previous_events_num_unique_executables, 
                 previous_events_num_unique_publishers = previous_events_num_unique_publishers, 
                 previous_events_duration_seconds = previous_events_duration_seconds,
@@ -86,29 +86,31 @@ class EventFeatureExtractor:
 
     @staticmethod
     def get_time_info(event):
-        if isinstance(event, Event):
-            start_date = event.event_start_time
-            end_date = event.event_end_time
-        else:
-            start_date = event['event_start_time']
-            end_date = event['event_end_time']
-
-        start_date = datetime.strptime(start_date, "%Y-%m-%d %H:%M:%S")
-        end_date = datetime.strptime(end_date, "%Y-%m-%d %H:%M:%S")
+        start_date = datetime.strptime(event.event_start_time, "%Y-%m-%d %H:%M:%S")
+        end_date = datetime.strptime(event.event_end_time, "%Y-%m-%d %H:%M:%S")
         week_day = start_date.weekday()
         hour = start_date.hour
         duration_seconds = (end_date - start_date).total_seconds()
         return week_day, hour, duration_seconds
+
+    @staticmethod
+    def map_feature_name(feature: str): # this can be removed once a new classifier is trained
+        feature_mapping = {"process" : "executable"}
+        mapped_feature_name = feature_mapping.get(feature)
+        if mapped_feature_name:
+            return mapped_feature_name
+        return feature
+
 
 
     @staticmethod
     def get_previous_events_info(event: "Event") -> tuple[any]:
         num_previous_events = 5
         features_for_classifier = {}
-        required_features = ["executable", "publisher"]
+        required_features = ["process", "publisher"]
 
         seen_values = {
-            feature: set()
+            EventFeatureExtractor.map_feature_name(feature): set()
             for feature in required_features
         }
         previous_events_duration_seconds = 0
@@ -117,8 +119,8 @@ class EventFeatureExtractor:
             try:
                 previous_event = event.previous_events[i]
                 for feature in required_features:
-                    value = previous_event.get(feature)
-
+                    value = getattr(previous_event, feature)
+                    feature = EventFeatureExtractor.map_feature_name(feature)
                     features_for_classifier[f"previous_event_{i + 1}_{feature}"] = value
 
                     if value is not None:
@@ -127,6 +129,7 @@ class EventFeatureExtractor:
                 previous_events_duration_seconds += duration_seconds
             except IndexError:
                 for feature in required_features:
+                    feature = EventFeatureExtractor.map_feature_name(feature)
                     features_for_classifier[f"previous_event_{i + 1}_{feature}"] = None
 
         return (
