@@ -27,7 +27,7 @@ class EventProcessor:
         self.classifiers = classifiers
 
     def _flush_if_needed(self) -> None:  
-        if len(self.events[EventType.OS]) > self.batch_size:    
+        if len(self.events[EventType.OS]) >= self.batch_size:    
             with tracer.start_as_current_span('insert_os_events_into_db'):
                 successful_transaction = self.repository.insert_events(self.events)
                 if successful_transaction:
