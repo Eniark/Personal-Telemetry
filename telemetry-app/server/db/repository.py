@@ -11,7 +11,6 @@ import sqlite3
 class TelemetryRepository:
     def __init__(self, db: Connection):
         self.db = db
-        self.batch_size = 1
 
     def insert_events(self, events: dict[EventType, list[OperatingSystemEvent]]) -> bool:
         # in SQLite executemany does not return the list of last inserted IDs.

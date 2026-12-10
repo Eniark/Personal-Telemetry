@@ -53,11 +53,11 @@ def create_browser_events_table(cursor):
         )
         """)
 
-def create_last_day_view(cursor, table_name, view_name):
+def create_last_day_view(cursor, table_name):
     cursor.execute("DROP VIEW IF EXISTS \"main\".\"browser_events_class_distribution_today\"");
     cursor.execute(
        f"""
-            CREATE VIEW {view_name} AS
+            CREATE VIEW {table_name}_class_distribution_today AS
             SELECT
                 class,
                 SUM(duration_seconds) AS total_seconds,
@@ -73,11 +73,11 @@ def create_last_day_view(cursor, table_name, view_name):
     )
 
 
-def create_last_month_view(cursor, table_name, view_name):
+def create_last_month_view(cursor, table_name):
     cursor.execute("DROP VIEW IF EXISTS \"main\".\"browser_events_class_distribution_month\"");
     cursor.execute(
-        """
-            CREATE VIEW browser_events_class_distribution_month AS
+        f"""
+            CREATE VIEW {table_name}_class_distribution_month AS
             SELECT
                 class,
                 SUM(duration_seconds) AS total_seconds,
@@ -86,25 +86,32 @@ def create_last_month_view(cursor, table_name, view_name):
                     / SUM(SUM(duration_seconds)) OVER (),
                     2
                 ) AS percentage
-            FROM browser_events
+            FROM {table_name}
             WHERE DATE(event_start_time) >= DATE('nowend of month')
             GROUP BY class
         """
     )
 
+def initialize_db(DB_PATH: str):
+    conn = create_db_connection(DB_PATH)
+    conn.execute("PRAGMA foreign_keys = ON;") # enforces foreign key constraints
+    cursor = conn.cursor()
+    # === Table Initialization ===
+    create_os_events_table(cursor)
+    create_browser_events_table(cursor)
+    # ============================
+
+    # === Views Initialization ===
+    create_last_day_view(cursor, "os_events")
+    create_last_day_view(cursor, "browser_events")
+    create_last_month_view(cursor, "os_events")
+    create_last_month_view(cursor, "browser_events")
+    # ============================
+
+    return conn
+
+
 
 if __name__=='__main__':
-    with create_db_connection(DB_PATH) as conn:
-        conn.execute("PRAGMA foreign_keys = ON;") # enforces foreign key constraints
-        cursor = conn.cursor()
-        # === Table Initialization ===
-        create_os_events_table(cursor)
-        create_browser_events_table(cursor)
-        # ============================
-
-        # === Views Initialization ===
-        create_last_day_view(cursor, "os_events", view_name="os_events_class_distribution_today")
-        create_last_day_view(cursor, "browser_events", view_name="browser_events_class_distribution_today")
-        create_last_month_view(cursor, "os_events", view_name="os_class_distribution_month")
-        create_last_month_view(cursor, "browser_events", view_name="browser_events_class_distribution_month")
-        # ============================
+    conn = initialize_db(DB_PATH)
+    conn.close()

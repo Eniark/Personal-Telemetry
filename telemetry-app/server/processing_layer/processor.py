@@ -16,8 +16,9 @@ tracer = trace.get_tracer(__name__)
 
 
 class EventProcessor:
-    def __init__(self, repository: TelemetryRepository, classifiers: list[ClassifierPipeline]) -> None:
+    def __init__(self, repository: TelemetryRepository, classifiers: list[ClassifierPipeline], batch_size: int = 1) -> None:
         self.repository = repository
+        self.batch_size = batch_size
         self.event_filter = EventFilter()
         self.events: list[Event] = {
             category: [] 
@@ -26,7 +27,7 @@ class EventProcessor:
         self.classifiers = classifiers
 
     def _flush_if_needed(self) -> None:  
-        if len(self.events[EventType.OS]) > self.repository.batch_size:    
+        if len(self.events[EventType.OS]) > self.batch_size:    
             with tracer.start_as_current_span('insert_os_events_into_db'):
                 successful_transaction = self.repository.insert_events(self.events)
                 if successful_transaction:
@@ -55,7 +56,7 @@ class EventProcessor:
             
             logger.info(f"[API] Browser Event: {browser_event.title} - {browser_event.url}")
             self.handle_browser_event(browser_event)
-        print('222', event.event_start_time)
+
         self.add_class(event)
         self.events[EventType.OS].append(event)
         logger.info(f"[Event Processor] Added OS Event to tracker: {event.process} - {event.id}")
