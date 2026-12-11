@@ -1,12 +1,25 @@
 name: CI test
 
+defaults:
+  run:
+    working-directory: server
+
+
 on:
   push:
-  pull_request:
+    paths:
+      - 'server/**'
+      - 'shared/**'
+      - '.github/workflows/server-ci.yml'
+    pull_request:
+      - 'server/**'
+      - 'shared/**'
+      - '.github/workflows/server-ci.yml'
+    workflow_dispatch:
 
 jobs:
   ci-tests:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     
     steps:
       - name: Checkout repository
@@ -24,5 +37,4 @@ jobs:
           pip install pytest
         
       - name: Run CI tests
-        working-directory: telemetry-app
-        run: python -m pytest server/tests/ -v
+        run: python -m pytest tests/ -v
