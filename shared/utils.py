@@ -29,5 +29,9 @@ def convert_date_to_readable_format(unix_time: int) -> str:
     )
     return event_time
 
-def create_db_connection(DB_PATH: str):
-    return sqlite3.connect(DB_PATH, check_same_thread=False)
+def create_db_connection(DB_PATH: str, mode='default'):
+    connection = sqlite3.connect(DB_PATH, check_same_thread=False)
+    if mode == 'row_factory':
+        connection.row_factory = sqlite3.Row
+    
+    return connection

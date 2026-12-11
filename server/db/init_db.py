@@ -81,14 +81,16 @@ def create_last_month_view(cursor, table_name):
             SELECT
                 class,
                 SUM(duration_seconds) AS total_seconds,
+                ROUND(SUM(duration_seconds) / 3600.0, 2) AS total_hours,
                 ROUND(
                     100.0 * SUM(duration_seconds)
-                    / SUM(SUM(duration_seconds)) OVER (),
+                    / NULLIF(SUM(SUM(duration_seconds)) OVER (), 0),
                     2
-                ) AS percentage
+                ) AS percentage_distribution
             FROM {table_name}
-            WHERE DATE(event_start_time) >= DATE('now', 'end of month')
+            WHERE DATE(event_start_time) >= DATE('now', 'start of month')
             GROUP BY class
+            
         """
     )
 

@@ -1,4 +1,3 @@
-import pytest
 from server.db.repository import TelemetryRepository
 from server.processing_layer.processor import EventProcessor
 from shared.utils import create_db_connection
