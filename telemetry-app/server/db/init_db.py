@@ -54,7 +54,7 @@ def create_browser_events_table(cursor):
         """)
 
 def create_last_day_view(cursor, table_name):
-    cursor.execute("DROP VIEW IF EXISTS \"main\".\"browser_events_class_distribution_today\"");
+    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_distribution_today\"");
     cursor.execute(
        f"""
             CREATE VIEW {table_name}_class_distribution_today AS
@@ -74,7 +74,7 @@ def create_last_day_view(cursor, table_name):
 
 
 def create_last_month_view(cursor, table_name):
-    cursor.execute("DROP VIEW IF EXISTS \"main\".\"browser_events_class_distribution_month\"");
+    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_distribution_month\"");
     cursor.execute(
         f"""
             CREATE VIEW {table_name}_class_distribution_month AS
@@ -87,7 +87,7 @@ def create_last_month_view(cursor, table_name):
                     2
                 ) AS percentage
             FROM {table_name}
-            WHERE DATE(event_start_time) >= DATE('nowend of month')
+            WHERE DATE(event_start_time) >= DATE('now', 'end of month')
             GROUP BY class
         """
     )
