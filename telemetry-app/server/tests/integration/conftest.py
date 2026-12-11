@@ -5,8 +5,8 @@ from shared.utils import create_db_connection
 from server.event_classifier.backend.pipeline import ClassifierPipeline, EventFeatureExtractor
 from server.event_classifier.backend.classifier import MLClassifier
 from server.db.init_db import initialize_db
-from server.processing_layer.event import OperatingSystemEvent
-from server.api.models import EventType
+from server.api.models import EventType, OSEventSchema
+from sqlite3 import Connection
 
 @pytest.fixture
 def db_connection():
@@ -15,12 +15,11 @@ def db_connection():
     connection.close()
 
 @pytest.fixture
-def repository():
-    db = create_db_connection(':memory:')
-    return TelemetryRepository(db)
+def repository(db_connection: Connection):
+    return TelemetryRepository(db_connection)
 
 @pytest.fixture
-def event_processor():
+def event_processor(repository):
     ml_classifier = ClassifierPipeline(preprocessor=EventFeatureExtractor(), classifier=MLClassifier())
     return EventProcessor(
         repository=repository,
@@ -31,10 +30,11 @@ def event_processor():
 
 @pytest.fixture
 def os_event():
-    return OperatingSystemEvent(
-        id="test-001",
-        process="chrome.exe",
-        event_start_time=1700000000,
-        event_end_time=1700000060,
+    return OSEventSchema(
+        title='Mock Object',
+        publisher='Micorosoft',
+        executable="chrome.exe",
+        event_start_time=1700000000000,
+        event_end_time=1700000060000,
         category=EventType.OS
     )
