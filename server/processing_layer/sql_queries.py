@@ -78,3 +78,7 @@ UPDATE_EVENT_CLASS_QUERY = """
         classification_approved=true
     WHERE id=?
 """
+
+SELECT_EVENTS_PREVIOUS_PERIOD = """
+    SELECT class, total_seconds, total_hours, percentage_distribution FROM {table}_class_distribution_{period}
+"""
