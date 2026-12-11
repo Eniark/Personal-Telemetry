@@ -7,21 +7,25 @@ from PySide6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
     QTabWidget,
-    QWidget
+    QWidget,
+    QComboBox,
+    QLabel
 )
 
+from PySide6.QtCore import QTimer
 from shared.utils import create_db_connection
 from server.db.repository import TelemetryRepository
-from shared.configs import DB_PATH, MEDIA_FOLDER
+from shared.configs import DB_PATH, MEDIA_FOLDER, DASHBOARD_REFRESH_INTERVAL_MS
 
 from .draggable_button import DraggableButton
 from .enums import SlidingStrategy
 from .telemetry_panel import TelemetryPanel
 from .tables.table_widgets import OsEventsTable, BrowserEventsTable
-
+from .dashboard.bar_chart import TelemetryBarChart
+from .dashboard.button_group import ButtonGroup
 
 def create_repository() -> TelemetryRepository:
-    db = create_db_connection(DB_PATH)
+    db = create_db_connection(DB_PATH, mode='row_factory')
     return TelemetryRepository(db)
 
 
@@ -42,11 +46,11 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
     refresh_button = QPushButton('Refresh')
     refresh_button.setFixedSize(100, 25)
 
-    temp_quit_btn = QPushButton('Exit')
-    temp_quit_btn.setFixedSize(100, 25)
+    quit_button = QPushButton('Exit')
+    quit_button.setFixedSize(100, 25)
 
     button_layout.addWidget(refresh_button)
-    button_layout.addWidget(temp_quit_btn)
+    button_layout.addWidget(quit_button)
     button_layout.addStretch()
 
     browser_events_table = BrowserEventsTable(repository=repository)
@@ -62,12 +66,59 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
     table_layout.addWidget(browser_events_table)
     # ==============================================
 
-
-
     # DASHBOARD TAB
     # ==============================================
     dashboard_tab = QWidget()
     dashboard_layout = QVBoxLayout(dashboard_tab)
+
+    filter_layout = QHBoxLayout()
+
+    # Event source dropdown
+    event_source = QComboBox()
+    event_source.addItem("OS Events", "os")
+    event_source.addItem("Browser Events", "browser")
+    event_source.setFixedWidth(160)
+
+    # Time range dropdown
+    time_range = QComboBox()
+    time_range.addItem("Last 24 hours", 1)
+    time_range.addItem("Last 7 days", 7)
+    time_range.addItem("Last 30 days", 30)
+    time_range.setFixedWidth(160)
+
+
+
+
+    filter_layout.addWidget(QLabel("Event source:"))
+    filter_layout.addWidget(event_source)
+
+    filter_layout.addWidget(QLabel("Time range:"))
+    filter_layout.addWidget(time_range)
+
+    filter_layout.addStretch()
+
+    # Chart
+    telemetry_chart = TelemetryBarChart(
+        event_source_drpdwn=event_source,
+        time_range_drpdwn=time_range,
+        repository=repository
+    )
+
+    dashboard_layout.addLayout(filter_layout)
+    dashboard_layout.addWidget(telemetry_chart)
+    
+
+
+
+    # Absolute vs Percentage buttons
+    display_mode_group = ButtonGroup(telemetry_bar_chart=telemetry_chart)
+    filter_layout.addWidget(display_mode_group)
+
+    def refresh_dashboard():
+        telemetry_chart.refresh_dashboard(
+            is_percentage=display_mode_group.is_percentage()
+        )
+
     # ==============================================
 
 
@@ -76,8 +127,19 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
 
     layout.addWidget(tabs)
 
+    # Refresh settings
+    refresh_timer = QTimer(panel)
+    refresh_timer.setInterval(DASHBOARD_REFRESH_INTERVAL_MS)
+    refresh_timer.timeout.connect(refresh_dashboard)
+    refresh_timer.start()
+
+    # Dropdowns
+    event_source.currentIndexChanged.connect(refresh_dashboard)
+    time_range.currentIndexChanged.connect(refresh_dashboard)
+
+    # Table refresh
     refresh_button.clicked.connect(os_events_table.populate_table)
-    temp_quit_btn.clicked.connect(QApplication.quit)
+    quit_button.clicked.connect(QApplication.quit)
 
     return panel
 
