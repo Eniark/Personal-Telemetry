@@ -1,4 +1,3 @@
-import pytest
 from server.processing_layer.processor import EventProcessor
 from server.processing_layer.event import OperatingSystemEvent
 from server.api.models import OSEventSchema
