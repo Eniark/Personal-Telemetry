@@ -9,7 +9,7 @@ from PySide6.QtCharts import (
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter, QColor
 from server.db.repository import TelemetryRepository
-from server.processing_layer.sql_queries import SELECT_EVENTS_PREVIOUS_PERIOD
+from server.processing_layer.sql_queries import SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD
 
 class TelemetryBarChart(QChartView):
 
@@ -119,7 +119,7 @@ class TelemetryBarChart(QChartView):
         period = 'month' if days == 30 else 'today'
         
         self.data = self.repository.get_events(
-            SELECT_EVENTS_PREVIOUS_PERIOD.format(table=table_name, period=period)
+            SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD.format(table=table_name, period=period)
         )
         self.populate_chart(self.data, is_percentage)
 

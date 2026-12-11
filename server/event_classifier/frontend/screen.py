@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (
     QLabel
 )
 
+from PySide6.QtCharts import QStackedBarSeries
+
 from PySide6.QtCore import QTimer
 from shared.utils import create_db_connection
 from server.db.repository import TelemetryRepository
@@ -66,7 +68,7 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
     table_layout.addWidget(browser_events_table)
     # ==============================================
 
-    # DASHBOARD TAB
+    # DISTRIBUTION TAB
     # ==============================================
     dashboard_tab = QWidget()
     dashboard_layout = QVBoxLayout(dashboard_tab)
@@ -106,9 +108,13 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
 
     dashboard_layout.addLayout(filter_layout)
     dashboard_layout.addWidget(telemetry_chart)
-    
 
+    # ==============================================
 
+    # TREND TAB
+    # ==============================================
+    trend_tab = QWidget()
+    trend_layout = QVBoxLayout(trend_tab)
 
     # Absolute vs Percentage buttons
     display_mode_group = ButtonGroup(telemetry_bar_chart=telemetry_chart)
@@ -123,7 +129,8 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
 
 
     tabs.addTab(table_tab, "Events")
-    tabs.addTab(dashboard_tab, "Dashboard")
+    tabs.addTab(dashboard_tab, "Distribution")
+    tabs.addTab(trend_tab, "Trend")
 
     layout.addWidget(tabs)
 
@@ -136,7 +143,7 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
     # Dropdowns
     event_source.currentIndexChanged.connect(refresh_dashboard)
     time_range.currentIndexChanged.connect(refresh_dashboard)
-
+    refresh_dashboard()
     # Table refresh
     refresh_button.clicked.connect(os_events_table.populate_table)
     quit_button.clicked.connect(QApplication.quit)
