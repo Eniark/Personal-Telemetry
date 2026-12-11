@@ -67,7 +67,6 @@ python-dateutil==3.0.0
 python-dotenv==1.2.4
 pywin32==312
 requests==2.34.2
-sales-utils @ file:///D:/Coding/Databricks/pip-dependency-practice/dist/sales_utils-0.1.0-py3-none-any.whl#sha256=cc90e7c7bf7e066acbfc6fdf1a036d1f9f4236b4fc6a841110bf10a7a641e324
 scikit-learn==1.9.0
 scipy==1.17.1
 shiboken6==6.12.0
