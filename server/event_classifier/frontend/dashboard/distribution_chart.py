@@ -112,11 +112,8 @@ class TelemetryDistributionChart(QChartView):
             old_chart.deleteLater()
 
     def refresh_dashboard(self, is_percentage: bool):
-        source = self.data_source_dropdown.currentData()
-        days = self.time_range_drpdwn.currentData()
-
-        table_name = 'browser_events' if source=='browser' else 'os_events'
-        period = 'month' if days == 30 else 'today'
+        table_name = self.data_source_dropdown.currentData()
+        period = self.time_range_drpdwn.currentData()
         
         self.data = self.repository.get_events(
             SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD.format(table=table_name, period=period)

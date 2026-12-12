@@ -54,15 +54,16 @@ def create_browser_events_table(cursor):
         """)
 
 def create_distribution_view(cursor, table_name, period="today"):
-    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_distribution_today\"");
+    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_distribution_{period}\"");
     query_config = {
-        "today": " = DATE('now')",
-        "current_month": " >= DATE('now', 'start of month')"
+        "today": "= DATE('now')",
+        "current_month": ">= DATE('now', 'start of month')",
+        "current_week": ">= DATE('now', 'weekday 0', '-6 days')"
     }
             
     cursor.execute(
        f"""
-            CREATE VIEW {table_name}_class_distribution_today AS
+            CREATE VIEW {table_name}_class_distribution_{period} AS
             SELECT
                 class,
                 SUM(duration_seconds) AS total_seconds,
@@ -165,6 +166,8 @@ def initialize_db(DB_PATH: str):
     # === Views Initialization ===
     create_distribution_view(cursor, "os_events", period="today")
     create_distribution_view(cursor, "browser_events", period="today")
+    create_distribution_view(cursor, "os_events", period="current_week")
+    create_distribution_view(cursor, "browser_events", period="current_week")
     create_distribution_view(cursor, "os_events", period="current_month")
     create_distribution_view(cursor, "browser_events", period="current_month")
 

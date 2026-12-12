@@ -93,15 +93,15 @@ def create_panel(
 
     # Event source dropdown
     event_source = QComboBox()
-    event_source.addItem("OS Events", "os")
-    event_source.addItem("Browser Events", "browser")
+    event_source.addItem("OS Events", "os_events")
+    event_source.addItem("Browser Events", "browser_events")
     event_source.setFixedWidth(160)
 
     # Time range dropdown
     time_range = QComboBox()
-    time_range.addItem("Last 24 hours", 1)
-    time_range.addItem("Last 7 days", 7)
-    time_range.addItem("Last 30 days", 30)
+    time_range.addItem("Today", "today")
+    time_range.addItem("This week", "current_week")
+    time_range.addItem("This month", "current_month")
     time_range.setFixedWidth(160)
 
     # Date picker factory
