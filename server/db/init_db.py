@@ -53,46 +53,106 @@ def create_browser_events_table(cursor):
         )
         """)
 
-def create_last_day_view(cursor, table_name):
-    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_distribution_today\"");
+def create_distribution_view(cursor, table_name, period="today"):
+    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_distribution_{period}\"");
+    query_config = {
+        "today": "= DATE('now')",
+        "current_month": ">= DATE('now', 'start of month')",
+        "current_week": ">= DATE('now', 'weekday 0', '-6 days')"
+    }
+            
     cursor.execute(
        f"""
-            CREATE VIEW {table_name}_class_distribution_today AS
-            SELECT
-                class,
-                SUM(duration_seconds) AS total_seconds,
-                ROUND(
-                    100.0 * SUM(duration_seconds)
-                    / SUM(SUM(duration_seconds)) OVER (),
-                    2
-                ) AS percentage
-            FROM {table_name}
-            WHERE DATE(event_start_time) = DATE('now')
-            GROUP BY class
-        """
-    )
-
-
-def create_last_month_view(cursor, table_name):
-    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_distribution_month\"");
-    cursor.execute(
-        f"""
-            CREATE VIEW {table_name}_class_distribution_month AS
+            CREATE VIEW {table_name}_class_distribution_{period} AS
             SELECT
                 class,
                 SUM(duration_seconds) AS total_seconds,
                 ROUND(SUM(duration_seconds) / 3600.0, 2) AS total_hours,
                 ROUND(
                     100.0 * SUM(duration_seconds)
-                    / NULLIF(SUM(SUM(duration_seconds)) OVER (), 0),
+                    / SUM(SUM(duration_seconds)) OVER (),
                     2
                 ) AS percentage_distribution
-            FROM {table_name}
-            WHERE DATE(event_start_time) >= DATE('now', 'start of month')
+            FROM {table_name}  
+            WHERE DATE(event_start_time) {query_config[period]}
             GROUP BY class
-            
         """
     )
+
+def create_trend_view(cursor, table_name, frequency="daily"):
+    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_trend_{frequency}\"");
+    frequency_config = {
+        "daily": "DATE(event_start_time)",
+        "weekly": "DATE(event_start_time, '-6 days', 'weekday 1')",
+        "monthly": "DATE(event_start_time, 'start of month')",
+        "yearly": "DATE(event_start_time, 'start of year')"
+    }
+            
+    cursor.execute(
+       f"""
+            CREATE VIEW {table_name}_class_trend_{frequency} AS
+            SELECT
+               {frequency_config[frequency]} AS period_start,
+               class,
+               SUM(duration_seconds) AS total_seconds,
+               ROUND(SUM(duration_seconds) / 3600.0, 2) AS total_hours,
+               ROUND(
+                   100.0 * SUM(duration_seconds)
+                   / NULLIF(
+                       SUM(SUM(duration_seconds)) OVER (
+                           PARTITION BY {frequency_config[frequency]}
+                       ),
+                       0
+                   ),
+                   2
+               ) AS percentage_distribution
+            FROM {table_name}
+            GROUP BY
+                period_start,
+                class;
+        """
+    )
+
+def create_quarterly_trend_view(cursor, table_name):
+    cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_trend_quarterly\"");
+            
+    cursor.execute(
+       f"""
+            WITH events AS (
+            SELECT
+                DATE(
+                    event_start_time,
+                    'start of year',
+                    PRINTF(
+                        '+%d months',
+                        ((CAST(STRFTIME('%m', event_start_time)
+                            AS INTEGER) - 1) / 3) * 3
+                    )
+                ) AS period_start,
+                class,
+                duration_seconds
+            FROM {table_name}
+            )
+            SELECT
+                period_start,
+                class,
+                SUM(duration_seconds) AS total_seconds,
+                ROUND(SUM(duration_seconds) / 3600.0, 2) AS total_hours,
+                ROUND(
+                    100.0 * SUM(duration_seconds)
+                    / NULLIF(
+                        SUM(SUM(duration_seconds)) OVER (
+                            PARTITION BY period_start
+                        ), 0
+                    ), 2
+                ) AS percentage_distribution
+            FROM events
+            GROUP BY period_start, class;
+        """
+    )
+
+
+
 
 def initialize_db(DB_PATH: str):
     conn = create_db_connection(DB_PATH)
@@ -104,10 +164,23 @@ def initialize_db(DB_PATH: str):
     # ============================
 
     # === Views Initialization ===
-    create_last_day_view(cursor, "os_events")
-    create_last_day_view(cursor, "browser_events")
-    create_last_month_view(cursor, "os_events")
-    create_last_month_view(cursor, "browser_events")
+    create_distribution_view(cursor, "os_events", period="today")
+    create_distribution_view(cursor, "browser_events", period="today")
+    create_distribution_view(cursor, "os_events", period="current_week")
+    create_distribution_view(cursor, "browser_events", period="current_week")
+    create_distribution_view(cursor, "os_events", period="current_month")
+    create_distribution_view(cursor, "browser_events", period="current_month")
+
+    create_trend_view(cursor, "os_events", frequency='daily')
+    create_trend_view(cursor, "browser_events", frequency='daily')
+    create_trend_view(cursor, "os_events", frequency='weekly')
+    create_trend_view(cursor, "browser_events", frequency='weekly')
+    create_trend_view(cursor, "os_events", frequency='monthly')
+    create_trend_view(cursor, "browser_events", frequency='monthly')
+    create_quarterly_trend_view(cursor, "os_events")
+    create_quarterly_trend_view(cursor, "browser_events")
+    create_trend_view(cursor, "os_events", frequency='yearly')
+    create_trend_view(cursor, "browser_events", frequency='yearly')
     # ============================
 
     return conn

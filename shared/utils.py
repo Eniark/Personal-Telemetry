@@ -35,3 +35,10 @@ def create_db_connection(DB_PATH: str, mode='default'):
         connection.row_factory = sqlite3.Row
     
     return connection
+
+
+def debug(message: str):
+    print(
+        f"[{datetime.datetime.now():%H:%M:%S.%f}] {message}",
+        flush=True
+    )
