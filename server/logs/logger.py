@@ -1,5 +1,5 @@
 import logging
-from shared.configs import EVENTS_FOLDER, LOGS_FILE_NAME
+from server.shared.configs import EVENTS_FOLDER, LOGS_FILE_NAME
 
 
 from opentelemetry import trace

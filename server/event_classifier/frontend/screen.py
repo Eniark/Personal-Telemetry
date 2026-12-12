@@ -16,9 +16,9 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QTimer, QDate, Qt, QSignalBlocker
 
-from shared.utils import create_db_connection
+from server.shared.utils import create_db_connection
 from server.db.repository import TelemetryRepository
-from shared.configs import (
+from server.shared.configs import (
     DB_PATH,
     MEDIA_FOLDER,
     DASHBOARD_REFRESH_INTERVAL_MS

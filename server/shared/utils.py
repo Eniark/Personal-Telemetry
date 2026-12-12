@@ -2,7 +2,7 @@ import datetime
 import os
 import sqlite3
 
-from shared.configs import TIMESTAMP_FORMAT
+from server.shared.configs import TIMESTAMP_FORMAT
 
 
 def validate_env_variable(REQUIRED_ENV_VARS = ["TELEMETRY_SERVER_PORT"]):

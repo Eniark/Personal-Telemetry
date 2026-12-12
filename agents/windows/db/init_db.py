@@ -1,5 +1,5 @@
-from shared.configs import QUEUE_DB_PATH
-from shared.utils import create_db_connection
+from agents.windows.shared.configs import QUEUE_DB_PATH
+from agents.windows.shared.utils import create_db_connection
 
 
 def init_db():

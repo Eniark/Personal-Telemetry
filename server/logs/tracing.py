@@ -6,7 +6,7 @@ from opentelemetry.exporter.otlp.json.file import FileSpanExporter
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from shared.configs import TRACES_FOLDER, LOGS_FILE_NAME
+from server.shared.configs import TRACES_FOLDER, LOGS_FILE_NAME
 
 TRACES_FOLDER.mkdir(parents=True, exist_ok=True)
 TRACE_FILE = TRACES_FOLDER / Path(f"{LOGS_FILE_NAME}.jsonl")

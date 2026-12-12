@@ -3,7 +3,7 @@ from server.processing_layer.event import OperatingSystemEvent
 from server.api.models import OSEventSchema
 from sqlite3 import Connection
 from datetime import datetime
-from shared.configs import TIMESTAMP_FORMAT
+from server.shared.configs import TIMESTAMP_FORMAT
 
 def test_event_datetime_format(
     event_processor: EventProcessor, os_event: OSEventSchema, db_connection: Connection

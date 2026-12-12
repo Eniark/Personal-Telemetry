@@ -5,11 +5,11 @@ from server.processing_layer.event import BrowserEvent, OperatingSystemEvent, Ev
 from server.event_classifier.backend.classifier import Classification
 from server.event_classifier.backend.enums import ClassificationRole
 from server.event_classifier.backend.pipeline import ClassifierPipeline
-from shared.enums import EventType
-from shared.configs import TIMESTAMP_FORMAT
+from server.shared.enums import EventType
+from server.shared.configs import TIMESTAMP_FORMAT
 from server.logs.logger import logger
+from server.processing_layer.event_filter import EventFilter
 from opentelemetry import trace
-from .event_filter import EventFilter
 
 
 tracer = trace.get_tracer(__name__)
