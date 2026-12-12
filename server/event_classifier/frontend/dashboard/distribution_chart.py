@@ -19,9 +19,6 @@ class TelemetryDistributionChart(QChartView):
         self.time_range_drpdwn = time_range_drpdwn
         self.repository = repository
 
-
-        
-
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
 
     def populate_chart(

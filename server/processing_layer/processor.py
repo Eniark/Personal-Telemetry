@@ -8,8 +8,8 @@ from server.event_classifier.backend.pipeline import ClassifierPipeline
 from server.shared.enums import EventType
 from server.shared.configs import TIMESTAMP_FORMAT
 from server.logs.logger import logger
+from server.processing_layer.event_filter import EventFilter
 from opentelemetry import trace
-from .event_filter import EventFilter
 
 
 tracer = trace.get_tracer(__name__)
@@ -51,7 +51,7 @@ class EventProcessor:
             return
         
         for browser_event in event.related_browser_events:
-            browser_event = BrowserEvent.from_schema(browser_event)
+            browser_event = BrowserEvent.from_schema(browser_event) # ToDo: to be moved to API layer? data mapping, not processing
             browser_event.os_event_id = event.id
             
             logger.info(f"[API] Browser Event: {browser_event.title} - {browser_event.url}")
