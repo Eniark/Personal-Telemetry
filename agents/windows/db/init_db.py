@@ -1,5 +1,5 @@
-from shared.configs import QUEUE_DB_PATH
-from shared.utils import create_db_connection
+from server.shared.configs import QUEUE_DB_PATH
+from server.shared.utils import create_db_connection
 
 
 def init_db():

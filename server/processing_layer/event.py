@@ -1,9 +1,9 @@
 import datetime
 
 from server.api.models import BrowserEventSchema, OSEventSchema, PhoneEventSchema
-from shared.enums import EventType
-from shared.configs import TIMESTAMP_FORMAT
-from shared.utils import convert_date_to_readable_format
+from server.shared.enums import EventType
+from server.shared.configs import TIMESTAMP_FORMAT
+from server.shared.utils import convert_date_to_readable_format
 from server.event_classifier.backend.classifier import Classification
 from dataclasses import dataclass, field
 from uuid import uuid4

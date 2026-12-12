@@ -3,7 +3,7 @@ from datetime import datetime
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-# Date Format configs
+# Date Format configsfalse
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 LOGS_FILENAME_FORMAT = TIMESTAMP_FORMAT.split(" ")[0]
 
@@ -19,9 +19,6 @@ MEDIA_FOLDER = PROJECT_ROOT / 'server' / 'event_classifier' / 'frontend' / 'medi
 # Database configs
 DB_NAME = "telemetry.db"
 DB_PATH = PROJECT_ROOT / "server" / "db" / DB_NAME
-
-QUEUE_DB_NAME = "event_queue.db"
-QUEUE_DB_PATH = PROJECT_ROOT / "agents" / "windows" / "db" / QUEUE_DB_NAME
 
 # Classifier configs
 MODEL_PATH = PROJECT_ROOT / 'server' / 'event_classifier'/ 'backend'/ 'event_classifier.joblib'

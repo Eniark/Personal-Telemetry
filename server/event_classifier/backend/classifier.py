@@ -7,7 +7,7 @@ from server.processing_layer.enums import EventCategory
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
-from shared.configs import MODEL_PATH
+from server.shared.configs import MODEL_PATH
 from .enums import ClassificationRole
 from typing import TYPE_CHECKING
 from server.logs.logger import logger

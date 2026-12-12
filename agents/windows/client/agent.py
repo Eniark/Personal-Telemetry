@@ -15,10 +15,9 @@ from agents.windows.db.repository import EventRepository
 from dotenv import load_dotenv
 from queue import Queue, Empty
 from collections import deque
-from shared.utils import validate_env_variable
-from shared.enums import EventType
-from shared.utils import create_db_connection
-from shared.configs import QUEUE_DB_PATH
+from ..shared.enums import EventType
+from ..shared.utils import create_db_connection, validate_env_variable
+from ..shared.configs import QUEUE_DB_PATH
 from agents.windows.db.init_db import init_db
 load_dotenv()
 

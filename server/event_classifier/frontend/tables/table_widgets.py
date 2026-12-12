@@ -14,7 +14,7 @@ from server.event_classifier.backend.classifier import Classification
 from server.event_classifier.backend.enums import ClassificationRole
 from server.processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
 from server.db.repository import TelemetryRepository
-from shared.enums import EventType
+from server.shared.enums import EventType
 from .column import Column
 
 class TelemetryTable(QTableWidget):

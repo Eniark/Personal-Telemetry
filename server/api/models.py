@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from shared.enums import EventType
+from server.shared.enums import EventType
 
 
 class PhoneEventSchema(BaseModel):
