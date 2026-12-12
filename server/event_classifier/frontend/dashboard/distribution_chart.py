@@ -11,11 +11,11 @@ from PySide6.QtGui import QPainter, QColor
 from server.db.repository import TelemetryRepository
 from server.processing_layer.sql_queries import SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD
 
-class TelemetryBarChart(QChartView):
+class TelemetryDistributionChart(QChartView):
 
-    def __init__(self, event_source_drpdwn, time_range_drpdwn, repository: TelemetryRepository, parent=None):
+    def __init__(self, data_source_dropdown, time_range_drpdwn, repository: TelemetryRepository, parent=None):
         super().__init__(parent)
-        self.event_source_drpdwn = event_source_drpdwn
+        self.data_source_dropdown = data_source_dropdown
         self.time_range_drpdwn = time_range_drpdwn
         self.repository = repository
 
@@ -112,7 +112,7 @@ class TelemetryBarChart(QChartView):
             old_chart.deleteLater()
 
     def refresh_dashboard(self, is_percentage: bool):
-        source = self.event_source_drpdwn.currentData()
+        source = self.data_source_dropdown.currentData()
         days = self.time_range_drpdwn.currentData()
 
         table_name = 'browser_events' if source=='browser' else 'os_events'

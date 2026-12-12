@@ -5,17 +5,23 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QWidget
 )
-from .bar_chart import TelemetryBarChart
+from .distribution_chart import TelemetryDistributionChart
+
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import (
+    QWidget,
+    QHBoxLayout,
+    QPushButton,
+    QButtonGroup
+)
+
 
 class ButtonGroup(QWidget):
-    def __init__(
-        self,
-        telemetry_bar_chart: TelemetryBarChart,
-        parent=None
-    ):
-        super().__init__(parent)
 
-        self.telemetry_bar_chart = telemetry_bar_chart
+    mode_changed = Signal(bool)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -46,9 +52,14 @@ class ButtonGroup(QWidget):
             button.setFixedSize(40, 28)
             layout.addWidget(button)
 
-        self.display_mode_group.idToggled.connect(
-            self.on_display_mode_changed
+            # Keep your existing stylesheet here
+
+        self.percentage_button.toggled.connect(
+            self.mode_changed.emit
         )
+
+    def is_percentage(self) -> bool:
+        return self.percentage_button.isChecked()
 
     def on_display_mode_changed(
         self, button_id: int, checked: bool
@@ -60,6 +71,3 @@ class ButtonGroup(QWidget):
             self.telemetry_bar_chart.data,
             as_percentage=(button_id == 1)
         )
-
-    def is_percentage(self) -> bool:
-        return self.percentage_button.isChecked()

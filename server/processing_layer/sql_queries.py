@@ -84,6 +84,6 @@ SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD = """
 """
 
 SELECT_EVENTS_TREND_PREVIOUS_PERIOD = """
-    SELECT period_start, class, total_seconds, total_hours, percentage_distribution FROM {table}_class_trend_{period}
+    SELECT period_start, class, total_seconds, total_hours, percentage_distribution FROM {table}_class_trend_{frequency}
     WHERE period_start >= :startDate AND period_start < :endDate
 """

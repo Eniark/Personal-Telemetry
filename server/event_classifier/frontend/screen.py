@@ -9,29 +9,39 @@ from PySide6.QtWidgets import (
     QTabWidget,
     QWidget,
     QComboBox,
-    QLabel
+    QLabel,
+    QDateEdit,
+    QStackedWidget,
+    QSizePolicy
 )
+from PySide6.QtCore import QTimer, QDate, Qt, QSignalBlocker
 
-from PySide6.QtCharts import QStackedBarSeries
-
-from PySide6.QtCore import QTimer
 from shared.utils import create_db_connection
 from server.db.repository import TelemetryRepository
-from shared.configs import DB_PATH, MEDIA_FOLDER, DASHBOARD_REFRESH_INTERVAL_MS
+from shared.configs import (
+    DB_PATH,
+    MEDIA_FOLDER,
+    DASHBOARD_REFRESH_INTERVAL_MS
+)
 
 from .draggable_button import DraggableButton
 from .enums import SlidingStrategy
 from .telemetry_panel import TelemetryPanel
 from .tables.table_widgets import OsEventsTable, BrowserEventsTable
-from .dashboard.bar_chart import TelemetryBarChart
+from .dashboard.distribution_chart import TelemetryDistributionChart
+from .dashboard.trend_chart import TelemetryStackedBarChart
 from .dashboard.button_group import ButtonGroup
 
+
 def create_repository() -> TelemetryRepository:
-    db = create_db_connection(DB_PATH, mode='row_factory')
+    db = create_db_connection(DB_PATH, mode="row_factory")
     return TelemetryRepository(db)
 
 
-def create_panel(repository: TelemetryRepository, screen_size: int) -> TelemetryPanel:
+def create_panel(
+    repository: TelemetryRepository,
+    screen_size: int
+) -> TelemetryPanel:
 
     panel = TelemetryPanel(screen_size=screen_size)
     layout = QVBoxLayout(panel)
@@ -40,24 +50,29 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
 
     # TABLE TAB
     # ==============================================
+
     table_tab = QWidget()
     table_layout = QVBoxLayout(table_tab)
 
     button_layout = QHBoxLayout()
 
-    refresh_button = QPushButton('Refresh')
+    refresh_button = QPushButton("Refresh")
     refresh_button.setFixedSize(100, 25)
 
-    quit_button = QPushButton('Exit')
+    quit_button = QPushButton("Exit")
     quit_button.setFixedSize(100, 25)
 
     button_layout.addWidget(refresh_button)
     button_layout.addWidget(quit_button)
     button_layout.addStretch()
 
-    browser_events_table = BrowserEventsTable(repository=repository)
+    browser_events_table = BrowserEventsTable(
+        repository=repository
+    )
 
-    os_events_table = OsEventsTable(repository=repository)
+    os_events_table = OsEventsTable(
+        repository=repository
+    )
 
     os_events_table.os_event_selected.connect(
         browser_events_table.populate_table
@@ -66,14 +81,15 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
     table_layout.addLayout(button_layout)
     table_layout.addWidget(os_events_table)
     table_layout.addWidget(browser_events_table)
+
+    # SHARED DASHBOARD FILTERS
     # ==============================================
 
-    # DISTRIBUTION TAB
-    # ==============================================
-    dashboard_tab = QWidget()
-    dashboard_layout = QVBoxLayout(dashboard_tab)
+    filters_widget = QWidget()
+    filter_layout = QHBoxLayout(filters_widget)
 
-    filter_layout = QHBoxLayout()
+    filter_layout.setContentsMargins(0, 0, 0, 0)
+    filter_layout.setSpacing(8)
 
     # Event source dropdown
     event_source = QComboBox()
@@ -88,68 +104,309 @@ def create_panel(repository: TelemetryRepository, screen_size: int) -> Telemetry
     time_range.addItem("Last 30 days", 30)
     time_range.setFixedWidth(160)
 
+    # Date picker factory
+    def create_date_picker(date: QDate) -> QDateEdit:
+        picker = QDateEdit()
+        picker.setCalendarPopup(True)
+        picker.setDisplayFormat("dd.MM.yyyy")
+        picker.setMaximumDate(QDate.currentDate())
+        picker.setDate(date)
+        picker.setFixedWidth(130)
+        picker.setKeyboardTracking(False)
 
+        return picker
 
+    # Start and end date pickers
+    start_date_picker = create_date_picker(
+        QDate.currentDate().addDays(-6)
+    )
+
+    end_date_picker = create_date_picker(
+        QDate.currentDate()
+    )
+
+    # Prevent invalid date ranges
+    start_date_picker.setMaximumDate(
+        end_date_picker.date()
+    )
+
+    end_date_picker.setMinimumDate(
+        start_date_picker.date()
+    )
+
+    start_date_picker.dateChanged.connect(
+        end_date_picker.setMinimumDate
+    )
+
+    end_date_picker.dateChanged.connect(
+        start_date_picker.setMaximumDate
+    )
+
+    # DISTRIBUTION FILTERS
+    # ==============================================
+
+    distribution_filters = QWidget()
+    distribution_filter_layout = QHBoxLayout(
+        distribution_filters
+    )
+
+    distribution_filter_layout.setContentsMargins(
+        0, 0, 0, 0
+    )
+    distribution_filter_layout.setSpacing(8)
+
+    distribution_filter_layout.addWidget(
+        QLabel("Time range:")
+    )
+    distribution_filter_layout.addWidget(time_range)
+    distribution_filter_layout.addStretch()
+
+    # TREND FILTERS
+    # ==============================================
+
+    trend_filters = QWidget()
+    trend_filter_layout = QHBoxLayout(trend_filters)
+
+    trend_filter_layout.setContentsMargins(0, 0, 0, 0)
+    trend_filter_layout.setSpacing(8)
+
+    # Frequency dropdown
+    frequency_dropdown = QComboBox()
+    frequency_dropdown.addItem("Daily", "daily")
+    frequency_dropdown.addItem("Weekly", "weekly")
+    frequency_dropdown.addItem("Monthly", "monthly")
+    frequency_dropdown.addItem("Quarterly", "quarterly")
+    frequency_dropdown.addItem("Yearly", "yearly")
+    frequency_dropdown.setFixedWidth(160)
+
+    trend_filter_layout.addWidget(
+        QLabel("Frequency:")
+    )
+    trend_filter_layout.addWidget(frequency_dropdown)
+
+    trend_filter_layout.addWidget(QLabel("Start date:"))
+    trend_filter_layout.addWidget(start_date_picker)
+
+    trend_filter_layout.addWidget(QLabel("End date:"))
+    trend_filter_layout.addWidget(end_date_picker)
+
+    trend_filter_layout.addStretch()
+
+    # DYNAMIC FILTER STACK
+    # ==============================================
+
+    filter_stack = QStackedWidget()
+
+    filter_stack.setSizePolicy(
+        QSizePolicy.Policy.Maximum,
+        QSizePolicy.Policy.Preferred
+    )
+
+    filter_stack.addWidget(distribution_filters)
+    filter_stack.addWidget(trend_filters)
+
+    filter_stack.setCurrentWidget(distribution_filters)
+
+    # Absolute / Percentage switch
+    display_mode_group = ButtonGroup()
 
     filter_layout.addWidget(QLabel("Event source:"))
     filter_layout.addWidget(event_source)
 
-    filter_layout.addWidget(QLabel("Time range:"))
-    filter_layout.addWidget(time_range)
+    filter_layout.addWidget(
+        filter_stack,
+        alignment=Qt.AlignmentFlag.AlignLeft
+    )
 
     filter_layout.addStretch()
+    filter_layout.addWidget(display_mode_group)
 
-    # Chart
-    telemetry_chart = TelemetryBarChart(
-        event_source_drpdwn=event_source,
+    # DISTRIBUTION TAB
+    # ==============================================
+
+    distribution_tab = QWidget()
+    distribution_layout = QVBoxLayout(distribution_tab)
+
+    distribution_chart = TelemetryDistributionChart(
+        data_source_dropdown=event_source,
         time_range_drpdwn=time_range,
         repository=repository
     )
 
-    dashboard_layout.addLayout(filter_layout)
-    dashboard_layout.addWidget(telemetry_chart)
-
-    # ==============================================
+    distribution_layout.addWidget(distribution_chart)
 
     # TREND TAB
     # ==============================================
+
     trend_tab = QWidget()
     trend_layout = QVBoxLayout(trend_tab)
 
-    # Absolute vs Percentage buttons
-    display_mode_group = ButtonGroup(telemetry_bar_chart=telemetry_chart)
-    filter_layout.addWidget(display_mode_group)
+    trend_chart = TelemetryStackedBarChart(
+        data_source_dropdown=event_source,
+        frequency_dropdown=frequency_dropdown,
+        start_date_picker=start_date_picker,
+        end_date_picker=end_date_picker,
+        repository=repository
+    )
+
+    trend_layout.addWidget(trend_chart)
+
+    # REGISTER TABS
+    # ==============================================
+
+    tabs.addTab(table_tab, "Events")
+    tabs.addTab(distribution_tab, "Distribution")
+    tabs.addTab(trend_tab, "Trend")
+
+    layout.addWidget(filters_widget)
+    layout.addWidget(tabs)
+
+    # CHART MANAGEMENT
+    # ==============================================
+
+    charts = {
+        distribution_tab: distribution_chart,
+        trend_tab: trend_chart
+    }
+
+    dashboard_filters = {
+        distribution_tab: distribution_filters,
+        trend_tab: trend_filters
+    }
+
+    def get_active_chart():
+        return charts.get(tabs.currentWidget())
 
     def refresh_dashboard():
-        telemetry_chart.refresh_dashboard(
+        chart = get_active_chart()
+
+        if chart is None:
+            return
+
+        chart.refresh_dashboard(
             is_percentage=display_mode_group.is_percentage()
         )
 
+    def on_display_mode_changed(is_percentage: bool):
+        chart = get_active_chart()
+
+        if chart is None:
+            return
+
+        chart.populate_chart(
+            chart.data,
+            as_percentage=is_percentage
+        )
+
+    def on_frequency_changed():
+        frequency = frequency_dropdown.currentData()
+        today = QDate.currentDate()
+
+        match frequency:
+            case "daily":
+                start_date = today.addDays(-6)
+
+            case "weekly":
+                monday = today.addDays(1 - today.dayOfWeek())
+                start_date = monday.addDays(-21)
+
+            case "monthly":
+                first_day = QDate(today.year(), today.month(), 1)
+                start_date = first_day.addMonths(-2)
+
+            case "quarterly":
+                quarter_start_month = ((today.month() - 1) // 3) * 3 + 1
+
+                quarter_start = QDate(
+                    today.year(),
+                    quarter_start_month,
+                    1
+                )
+
+                start_date = quarter_start.addMonths(-6)
+
+            case "yearly":
+                start_date = QDate(today.year() - 1, 1, 1)
+
+            case _:
+                return
+
+        with (
+            QSignalBlocker(start_date_picker),
+            QSignalBlocker(end_date_picker)
+        ):
+            end_date_picker.setMaximumDate(today)
+            end_date_picker.setDate(today)
+
+            start_date_picker.setMaximumDate(today)
+            start_date_picker.setDate(start_date)
+
+            end_date_picker.setMinimumDate(start_date)
+
+        refresh_dashboard()
+
+    def on_tab_changed():
+        current_tab = tabs.currentWidget()
+
+        active_filters = dashboard_filters.get(current_tab)
+
+        filters_widget.setVisible(
+            active_filters is not None
+        )
+
+        if active_filters is not None:
+            filter_stack.setCurrentWidget(active_filters)
+
+        refresh_dashboard()
+
+    # REFRESH TIMER
     # ==============================================
 
-
-    tabs.addTab(table_tab, "Events")
-    tabs.addTab(dashboard_tab, "Distribution")
-    tabs.addTab(trend_tab, "Trend")
-
-    layout.addWidget(tabs)
-
-    # Refresh settings
     refresh_timer = QTimer(panel)
     refresh_timer.setInterval(DASHBOARD_REFRESH_INTERVAL_MS)
     refresh_timer.timeout.connect(refresh_dashboard)
     refresh_timer.start()
 
-    # Dropdowns
-    event_source.currentIndexChanged.connect(refresh_dashboard)
-    time_range.currentIndexChanged.connect(refresh_dashboard)
-    refresh_dashboard()
-    # Table refresh
-    refresh_button.clicked.connect(os_events_table.populate_table)
+    # SIGNAL CONNECTIONS
+    # ==============================================
+
+    event_source.currentIndexChanged.connect(
+        refresh_dashboard
+    )
+
+    time_range.currentIndexChanged.connect(
+        refresh_dashboard
+    )
+    frequency_dropdown.currentIndexChanged.connect(
+        on_frequency_changed
+    )
+
+    start_date_picker.dateChanged.connect(
+        refresh_dashboard
+    )
+
+    end_date_picker.dateChanged.connect(
+        refresh_dashboard
+    )
+
+    display_mode_group.mode_changed.connect(
+        on_display_mode_changed
+    )
+
+    tabs.currentChanged.connect(on_tab_changed)
+
+    refresh_button.clicked.connect(
+        os_events_table.populate_table
+    )
+
     quit_button.clicked.connect(QApplication.quit)
 
-    return panel
+    # INITIALIZATION
+    # ==============================================
 
+    on_tab_changed()
+
+    return panel
 
 def create_button() -> DraggableButton:
 
@@ -166,7 +423,11 @@ def create_button() -> DraggableButton:
     return button
 
 
-def position_widgets(button: DraggableButton, panel: TelemetryPanel) -> None:
+def position_widgets(
+    button: DraggableButton,
+    panel: TelemetryPanel
+) -> None:
+
     screen = QApplication.primaryScreen()
     geometry = screen.availableGeometry()
 
@@ -179,7 +440,7 @@ def position_widgets(button: DraggableButton, panel: TelemetryPanel) -> None:
 
 def connect_signals(
     button: DraggableButton,
-    panel: TelemetryPanel,
+    panel: TelemetryPanel
 ) -> None:
 
     button.dragged.connect(panel.on_button_dragged)
@@ -207,7 +468,12 @@ def main() -> int:
 
     repository = create_repository()
 
-    screen_width = QApplication.primaryScreen().availableGeometry().width()
+    screen_width = (
+        QApplication.primaryScreen()
+        .availableGeometry()
+        .width()
+    )
+
     panel = create_panel(repository, screen_width)
     button = create_button()
 

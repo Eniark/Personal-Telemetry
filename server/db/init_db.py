@@ -66,11 +66,12 @@ def create_distribution_view(cursor, table_name, period="today"):
             SELECT
                 class,
                 SUM(duration_seconds) AS total_seconds,
+                ROUND(SUM(duration_seconds) / 3600.0, 2) AS total_hours,
                 ROUND(
                     100.0 * SUM(duration_seconds)
                     / SUM(SUM(duration_seconds)) OVER (),
                     2
-                ) AS percentage
+                ) AS percentage_distribution
             FROM {table_name}  
             WHERE DATE(event_start_time) {query_config[period]}
             GROUP BY class
@@ -103,7 +104,7 @@ def create_trend_view(cursor, table_name, frequency="daily"):
                        0
                    ),
                    2
-               ) AS percentage
+               ) AS percentage_distribution
             FROM {table_name}
             GROUP BY
                 period_start,
@@ -143,7 +144,7 @@ def create_quarterly_trend_view(cursor, table_name):
                             PARTITION BY period_start
                         ), 0
                     ), 2
-                ) AS percentage
+                ) AS percentage_distribution
             FROM events
             GROUP BY period_start, class;
         """
