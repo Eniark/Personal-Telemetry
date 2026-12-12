@@ -36,8 +36,6 @@ def create_db_connection(DB_PATH: str, mode='default'):
     
     return connection
 
-from datetime import datetime
-
 
 def debug(message: str):
     print(
