@@ -1,26 +1,27 @@
 # Python
 __pycache__/
+.pytest_cache
 *.pyc
 telemetryEnv/
 .env
 # =======
 
 # Logs / data
-telemetry-app/server/logs/events/
-telemetry-app/server/logs/traces/
+server/logs/events/
+server/logs/traces/
 *.db
 # =======
 
 
 # Android App builds
-telemetry-app/agents/android/app/build/
-telemetry-app/agents/android/build/
-telemetry-app/agents/android/.gradle/
-telemetry-app/agents/android/local.properties
-telemetry-app/agents/android/app/src/androidTest/
-telemetry-app/agents/android/app/src/test/
-telemetry-app/agents/android/externalNativeBuild/
-telemetry-app/agents/android/cxx/
+agents/android/app/build/
+agents/android/build/
+agents/android/.gradle/
+agents/android/local.properties
+agents/android/app/src/androidTest/
+agents/android/app/src/test/
+agents/android/externalNativeBuild/
+agents/android/cxx/
 # =======
 
 # IDE files
@@ -30,5 +31,6 @@ telemetry-app/agents/android/cxx/
 # =======
 
 # Other
-telemetry-app/server/event_classifier/backend/catboost_info/
+server/event_classifier/backend/catboost_info/
+*-journal
 # =======

@@ -1,9 +1,8 @@
-import pytest
 from server.processing_layer.processor import EventProcessor
 from server.processing_layer.event import OperatingSystemEvent
 from server.api.models import OSEventSchema
 from sqlite3 import Connection
-import datetime
+from datetime import datetime
 from shared.configs import TIMESTAMP_FORMAT
 
 def test_event_datetime_format(
@@ -25,5 +24,5 @@ def test_event_datetime_format(
     assert type(row[0]) == str
     assert type(row[1]) == str
     
-    datetime.datetime.strptime(row[0], TIMESTAMP_FORMAT)
-    datetime.datetime.strptime(row[1], TIMESTAMP_FORMAT)
+    datetime.strptime(row[0], TIMESTAMP_FORMAT)
+    datetime.strptime(row[1], TIMESTAMP_FORMAT)

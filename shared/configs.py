@@ -28,3 +28,6 @@ MODEL_PATH = PROJECT_ROOT / 'server' / 'event_classifier'/ 'backend'/ 'event_cla
 
 # Connection settings
 LISTEN_TO_ALL_DEVICES = True
+
+# Dashboard configuration
+DASHBOARD_REFRESH_INTERVAL_MS = 1 * 60 * 1000  # 1 minute
