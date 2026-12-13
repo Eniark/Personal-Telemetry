@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, ClassVar
 from server.logs.logger import logger, logging_context
 
 if TYPE_CHECKING:
-    from server.event_classifier.backend.pipeline import EnrichedEvent
+    from server.event_classifier.pipeline import EnrichedEvent
 
 class Classifier(ABC):
     def classify(self, event: "EnrichedEvent") -> tuple[float, EventCategory]:

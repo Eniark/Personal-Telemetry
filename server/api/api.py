@@ -9,9 +9,9 @@ from server.processing_layer.event import PhoneMapper
 from server.processing_layer.processor import EventProcessor, TelemetryRepository, OperatingSystemEvent
 from server.shared.configs import LISTEN_TO_ALL_DEVICES
 from server.api.models import PhoneEventSchema, OSEventSchema
-from server.event_classifier.backend.classifier import HardCodedClassifier, MLClassifier, LLMClassifier
-from server.event_classifier.backend.pipeline import ClassifierPipeline
-from server.event_classifier.backend.event_feature_extractor import EventFeatureExtractor
+from server.event_classifier.classifier import HardCodedClassifier, MLClassifier, LLMClassifier
+from server.event_classifier.pipeline import ClassifierPipeline
+from server.event_classifier.event_feature_extractor import EventFeatureExtractor
 from server.shared.utils import validate_env_variable
 from dotenv import load_dotenv
 from server.logs.logger import logger, logging_context

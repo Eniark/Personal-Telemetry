@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from server.api.models import BrowserEventSchema, OSEventSchema, PhoneEventSchema
 from server.shared.configs import TIMESTAMP_FORMAT
 from server.shared.utils import convert_date_to_readable_format
-from server.event_classifier.backend.classifier import Classification
+from server.event_classifier.classifier import Classification
 from server.logs.logger import logger
 from dataclasses import dataclass, field
 from uuid import uuid4
