@@ -43,7 +43,6 @@ SELECT_OS_EVENTS_QUERY = """
     SELECT 
         id,
         event_id,
-        type,
         title,
         executable,
         event_start_time,
