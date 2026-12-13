@@ -55,10 +55,10 @@ class TelemetryRepository:
 
         try:
             self.db.commit()
-            logger.info(f"[DB] Inserted {len(events[OperatingSystemEvent])} OS events and {len(events[BrowserEvent])} Browser events into the database.")
+            logger.info(f"Inserted {len(events[OperatingSystemEvent])} OS events and {len(events[BrowserEvent])} Browser events into the database.")
             return True
         except sqlite3.Error as e:
-            logger.error(F"[DB] Failed to insert {len(events[OperatingSystemEvent])} OS events and {len(events[BrowserEvent])} Browser events into the database.")
+            logger.error(F"Failed to insert {len(events[OperatingSystemEvent])} OS events and {len(events[BrowserEvent])} Browser events into the database.")
             print(e)
 
     def get_events(self, query: str, params: tuple = ()) -> tuple[list|None, list[Any]]:

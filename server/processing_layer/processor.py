@@ -6,7 +6,7 @@ from server.event_classifier.backend.classifier import Classification
 from server.event_classifier.backend.enums import ClassificationRole
 from server.event_classifier.backend.pipeline import ClassifierPipeline
 from server.shared.configs import TIMESTAMP_FORMAT
-from server.logs.logger import logger
+from server.logs.logger import logging_context, logger
 from server.processing_layer.event_filter import EventFilter
 from opentelemetry import trace
 from collections import defaultdict
@@ -24,7 +24,7 @@ class EventProcessor:
 
     def _flush_if_needed(self) -> None:  
         if len(self.events[OperatingSystemEvent]) >= self.batch_size:    
-            with tracer.start_as_current_span('insert_os_events_into_db'):
+            with tracer.start_as_current_span('insert_os_events_into_db') and logging_context("DB"):
                 successful_transaction = self.repository.insert_events(self.events)
                 if successful_transaction:
                     self.events.clear()
@@ -61,4 +61,4 @@ class EventProcessor:
         self.add_class(event)
         self.events[type(event)].append(event)
 
-        logger.info(f"[Event Processor] Added {event} to tracker: {event.get_log_message()}")
+        logger.info(f"Added {event} to tracker: {event.get_log_message()}")

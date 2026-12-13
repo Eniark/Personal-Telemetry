@@ -35,7 +35,7 @@ class BrowserEvent(Event):
         event_start_time = convert_date_to_readable_format(event.eventStartTime / 1000)
         event_end_time = convert_date_to_readable_format(event.eventEndTime / 1000)
 
-        logger.info(f"[API] Browser Event: {event.title} - {event.url}")
+        logger.info(f"Browser Event: {event.title} - {event.url}")
         return cls(
             event_start_time=event_start_time,
             event_end_time=event_end_time,
