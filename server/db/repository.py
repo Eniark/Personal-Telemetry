@@ -1,8 +1,7 @@
 from sqlite3 import Connection
-from shared.enums import EventType
-from server.processing_layer.event import OperatingSystemEvent, OS_EVENTS_ADAPTER
+from server.processing_layer.event import OperatingSystemEvent, OS_EVENTS_ADAPTER, BrowserEvent, Event
 from server.processing_layer.sql_queries import INSERT_OS_EVENTS_QUERY, INSERT_BROWSER_EVENTS_QUERY, UPDATE_EVENT_CLASS_QUERY
-from server.event_classifier.backend.classifier import Classification
+from server.event_classifier.classifier import Classification
 from server.logs.logger import logger
 from typing import Any
 
@@ -12,7 +11,7 @@ class TelemetryRepository:
     def __init__(self, db: Connection):
         self.db = db
 
-    def insert_events(self, events: dict[EventType, list[OperatingSystemEvent]]) -> bool:
+    def insert_events(self, events: dict[Event, list[OperatingSystemEvent]]) -> bool:
         # in SQLite executemany does not return the list of last inserted IDs.
         self.db.executemany(INSERT_OS_EVENTS_QUERY, (
             (
@@ -24,7 +23,6 @@ class TelemetryRepository:
                 event.event_start_time,
                 event.event_end_time,
                 event.processing_time,
-                event.category.value,
                 OS_EVENTS_ADAPTER.dump_json(
                     event.previous_events,
                     warnings=False
@@ -35,7 +33,7 @@ class TelemetryRepository:
                 bool(event.class_.classification_approved), # sqlite does not recognize numpy's bool type
                 event.class_.confidence,
             )
-            for event in events[EventType.OS]
+            for event in events[OperatingSystemEvent]
         ))
 
         self.db.executemany(INSERT_BROWSER_EVENTS_QUERY, (
@@ -52,15 +50,15 @@ class TelemetryRepository:
                 bool(event.class_.classification_approved),
                 event.class_.confidence,
             )
-            for event in events[EventType.BROWSER]
+            for event in events[BrowserEvent]
         ))
 
         try:
             self.db.commit()
-            logger.info(f"[DB] Inserted {len(events[EventType.OS])} OS events and {len(events[EventType.BROWSER])} Browser events into the database.")
+            logger.info(f"Inserted {len(events[OperatingSystemEvent])} OS events and {len(events[BrowserEvent])} Browser events into the database.")
             return True
         except sqlite3.Error as e:
-            logger.error(F"[DB] Failed to insert {len(events[EventType.OS])} OS events and {len(events[EventType.BROWSER])} Browser events into the database.")
+            logger.error(F"Failed to insert {len(events[OperatingSystemEvent])} OS events and {len(events[BrowserEvent])} Browser events into the database.")
             print(e)
 
     def get_events(self, query: str, params: tuple = ()) -> tuple[list|None, list[Any]]:

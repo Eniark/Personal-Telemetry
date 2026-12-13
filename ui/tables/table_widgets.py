@@ -10,11 +10,11 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, Signal
 from server.processing_layer.enums import EventCategory
-from server.event_classifier.backend.classifier import Classification
-from server.event_classifier.backend.enums import ClassificationRole
+from server.processing_layer.event import BrowserEvent
+from server.event_classifier.classifier import Classification
+from server.event_classifier.enums import ClassificationRole
 from server.processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
 from server.db.repository import TelemetryRepository
-from shared.enums import EventType
 from .column import Column
 
 class TelemetryTable(QTableWidget):
@@ -127,7 +127,6 @@ class BrowserEventsTable(TelemetryTable):
         self.populate_table(os_event_id=None)
 
     def populate_table(self, os_event_id: str | None = None) -> None:
-
         if os_event_id is None or os_event_id == "":
             self.setRowCount(0)
             return
@@ -141,7 +140,6 @@ class OsEventsTable(TelemetryTable):
     COLUMN_CONFIGS = {
         "id": Column(title="id", width=75),
         "event_id": Column(title="Event Id", hidden=True),
-        "type": Column(title="Type", hidden=True),
         "title": Column(title="title", width=400),
         "executable": Column(title="Executable", width=200),
         "event_start_time": Column(title="Event Start Time", text_alignment="center"),
@@ -156,12 +154,12 @@ class OsEventsTable(TelemetryTable):
     
     
     def show_events_table(self, item: QTableWidgetItem) -> None:
-        row = item.row()
+        row_idx = item.row()
 
-        event_id = self.item(row, 1).text()
-        event_type = self.item(row, 2).text()
+        event_id = self.item(row_idx, 1).text()
+        event_executable = self.item(row_idx, 3).text()
 
-        if event_type == EventType.BROWSER.value:
+        if event_executable in BrowserEvent.BROWSER_SOURCES:
             self.os_event_selected.emit(event_id)
         else:
             self.os_event_selected.emit("")

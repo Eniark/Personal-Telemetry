@@ -1,11 +1,11 @@
 import pytest
+
 from server.db.repository import TelemetryRepository
 from server.processing_layer.processor import EventProcessor
-from shared.utils import create_db_connection
-from server.event_classifier.backend.pipeline import ClassifierPipeline, EventFeatureExtractor
-from server.event_classifier.backend.classifier import MLClassifier
+from server.event_classifier.pipeline import ClassifierPipeline, EventFeatureExtractor
+from server.event_classifier.classifier import MLClassifier
 from server.db.init_db import initialize_db
-from server.api.models import EventType, OSEventSchema
+from server.api.models import OSEventSchema, BrowserEventSchema
 from sqlite3 import Connection
 
 @pytest.fixture
@@ -36,5 +36,18 @@ def os_event():
         executable="chrome.exe",
         event_start_time=1700000000000,
         event_end_time=1700000060000,
-        category=EventType.OS
+        browser_events=[
+            BrowserEventSchema(
+                title='Mock Browser Object',
+                url='Mock URL',
+                eventStartTime=1700000010000,
+                eventEndTime=1700000020000,
+            ),
+            BrowserEventSchema(
+                title='Mock Browser Object 2',
+                url='Mock URL 2',
+                eventStartTime=1700000020000,
+                eventEndTime=1700000060000,
+            )
+        ]
     )

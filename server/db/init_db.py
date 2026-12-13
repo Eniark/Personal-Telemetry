@@ -1,5 +1,5 @@
-from shared.configs import DB_PATH
-from shared.utils import create_db_connection
+from server.shared.configs import DB_PATH
+from server.shared.utils import create_db_connection
 
 
 def create_os_events_table(cursor):
@@ -15,7 +15,6 @@ def create_os_events_table(cursor):
             description TEXT,
             event_start_time TEXT,
             event_end_time TEXT,
-            type TEXT,
             processing_time TEXT,
             previous_events TEXT,
             class TEXT,

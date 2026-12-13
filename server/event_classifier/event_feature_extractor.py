@@ -2,7 +2,6 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from datetime import datetime 
-from shared.enums import EventType
 from urllib.parse import urlsplit
 
 from server.processing_layer.event import Event, OperatingSystemEvent, BrowserEvent
