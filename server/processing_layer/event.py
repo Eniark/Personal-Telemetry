@@ -9,6 +9,7 @@ from server.logs.logger import logger
 from dataclasses import dataclass, field
 from uuid import uuid4
 from pydantic import TypeAdapter
+from typing import ClassVar
 
 @dataclass(slots=True)
 class Event(ABC):
@@ -26,6 +27,14 @@ class Event(ABC):
 
 @dataclass(slots=True)
 class BrowserEvent(Event):
+    BROWSER_SOURCES: ClassVar[list[str]] = [
+        "chrome.exe",
+        "msedge.exe",
+        "firefox.exe",
+        "opera.exe",
+        "brave.exe",
+        "vivaldi.exe"
+    ]
     url: str 
     os_event_id: int | None = None
 
@@ -42,7 +51,9 @@ class BrowserEvent(Event):
             processing_time=processing_time,
             url=event.url,
             title=event.title,
+            os_event_id=os_event_id
         )
+
     def __str__(self):
         return "Browser Event"
     
