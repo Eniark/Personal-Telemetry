@@ -14,14 +14,14 @@ TRACES_FOLDER = LOGS_FOLDER / "traces"
 LOGS_FILE_NAME = datetime.now().strftime(LOGS_FILENAME_FORMAT)
 
 # UI Settings
-MEDIA_FOLDER = SERVER_ROOT / 'event_classifier' / 'frontend' / 'media'
+MEDIA_FOLDER = Path('ui') / 'media'
 
 # Database configs
 DB_NAME = "telemetry.db"
 DB_PATH = SERVER_ROOT / "db" / DB_NAME
 
 # Classifier configs
-MODEL_PATH = SERVER_ROOT / 'event_classifier'/ 'backend'/ 'event_classifier.joblib'
+MODEL_PATH = SERVER_ROOT / 'event_classifier'/ 'event_classifier.joblib'
 
 # Connection settings
 LISTEN_TO_ALL_DEVICES = True

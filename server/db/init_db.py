@@ -15,7 +15,6 @@ def create_os_events_table(cursor):
             description TEXT,
             event_start_time TEXT,
             event_end_time TEXT,
-            type TEXT,
             processing_time TEXT,
             previous_events TEXT,
             class TEXT,

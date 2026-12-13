@@ -15,7 +15,6 @@ from agents.windows.db.repository import EventRepository
 from dotenv import load_dotenv
 from queue import Queue, Empty
 from collections import deque
-from ..shared.enums import EventType
 from ..shared.utils import create_db_connection, validate_env_variable
 from ..shared.configs import QUEUE_DB_PATH
 from agents.windows.db.init_db import init_db
@@ -65,19 +64,6 @@ class WindowsEventListener:
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             return "Unknown", None
 
-    def get_event_category(self, executable: str):
-        BROWSER_EXECUTABLES = {
-            "chrome.exe",
-            "msedge.exe",
-            "firefox.exe",
-            "opera.exe",
-            "brave.exe",
-            "vivaldi.exe"
-        }
-        
-        if executable.lower() in BROWSER_EXECUTABLES:
-            return EventType.BROWSER.value
-        return EventType.OS.value
 
     def get_publisher_name(self, exe_path):
         try:
@@ -171,7 +157,6 @@ class WindowsEventListener:
             if buffer.value:
                 executable, absolute_path = self.get_process_info(hwnd)
                 publisher_name = self.get_publisher_name(absolute_path)
-                process_category = self.get_event_category(executable)
                 if self.event:
                     self.event.browser_events.extend(self.collect_browser_events())
                     self.event.event_end_time = time.time_ns() // 1_000_000
@@ -189,7 +174,6 @@ class WindowsEventListener:
                     executable=executable,
                     title=buffer.value,
                     publisher=publisher_name,
-                    category=process_category,
                     event_start_time=time.time_ns() // 1_000_000,
                 )
 

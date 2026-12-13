@@ -12,7 +12,6 @@ class OSEvent(BaseModel):
     executable: str
     title: str
     publisher: str | None = None
-    category: str
     event_start_time: int
     event_end_time: int | None = None
     recent_windows: list["OSEvent"] = Field(default_factory=list)

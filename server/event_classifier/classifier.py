@@ -9,21 +9,22 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from server.shared.configs import MODEL_PATH
 from .enums import ClassificationRole
-from typing import TYPE_CHECKING
-from server.logs.logger import logger
+from typing import TYPE_CHECKING, ClassVar
+from server.logs.logger import logger, logging_context
 
 if TYPE_CHECKING:
-    from server.event_classifier.backend.pipeline import EnrichedEvent
+    from server.event_classifier.pipeline import EnrichedEvent
 
 class Classifier(ABC):
     def classify(self, event: "EnrichedEvent") -> tuple[float, EventCategory]:
-        try:
-            confidence, predicted_class = self._classify(event)
-            logger.info(f'[{self.__class__.__name__}] Classified class={predicted_class} | {confidence=:.4f}')
-            return confidence, predicted_class
-        except:
-            logger.error(f'[{self.__class__.__name__}] An error occured while classifying event.')
-            return None, None
+        with logging_context(f"{self.__class__.__name__}"):
+            try:
+                confidence, predicted_class = self._classify(event)
+                logger.info(f'Classified class={predicted_class} | {confidence=:.4f}')
+                return confidence, predicted_class
+            except:
+                logger.error(f'An error occured while classifying event.')
+                return None, None
             
     @abstractmethod
     def _classify(self, event: "EnrichedEvent") -> tuple[float, EventCategory]:
@@ -72,11 +73,15 @@ class LLMClassifier(Classifier):
 
 @dataclass(slots=True)
 class Classification:
+    approval_treshold: ClassVar[int] = 0.9
     classified_at: datetime
     classified_by: ClassificationRole
     class_: EventCategory
-    classification_approved: bool = field(default=False, kw_only=True)
     confidence: float
 
     def __repr__(self):
         return f"<Classification: {self.class_=}, {self.classification_approved=}, {self.confidence=}>"
+
+    @property
+    def classification_approved(self):
+        return self.confidence >= self.approval_treshold 
