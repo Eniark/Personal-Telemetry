@@ -27,7 +27,6 @@ INSERT_OS_EVENTS_QUERY = """
         event_start_time,
         event_end_time,
         processing_time,
-        type,
         previous_events,
         class,
         classified_at,
@@ -35,7 +34,7 @@ INSERT_OS_EVENTS_QUERY = """
         classification_approved,
         model_confidence
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(event_id)
         DO NOTHING;
 """

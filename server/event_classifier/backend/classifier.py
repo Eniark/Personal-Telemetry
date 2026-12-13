@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from server.shared.configs import MODEL_PATH
 from .enums import ClassificationRole
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 from server.logs.logger import logger
 
 if TYPE_CHECKING:
@@ -72,11 +72,15 @@ class LLMClassifier(Classifier):
 
 @dataclass(slots=True)
 class Classification:
+    approval_treshold: ClassVar[int] = 0.9
     classified_at: datetime
     classified_by: ClassificationRole
     class_: EventCategory
-    classification_approved: bool = field(default=False, kw_only=True)
     confidence: float
 
     def __repr__(self):
         return f"<Classification: {self.class_=}, {self.classification_approved=}, {self.confidence=}>"
+
+    @property
+    def classification_approved(self):
+        return self.confidence >= self.approval_treshold 

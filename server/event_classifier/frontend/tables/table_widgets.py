@@ -10,11 +10,11 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, Signal
 from server.processing_layer.enums import EventCategory
+from server.processing_layer.event import BrowserEvent
 from server.event_classifier.backend.classifier import Classification
 from server.event_classifier.backend.enums import ClassificationRole
 from server.processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
 from server.db.repository import TelemetryRepository
-from server.shared.enums import EventType
 from .column import Column
 
 class TelemetryTable(QTableWidget):
@@ -161,7 +161,7 @@ class OsEventsTable(TelemetryTable):
         event_id = self.item(row, 1).text()
         event_type = self.item(row, 2).text()
 
-        if event_type == EventType.BROWSER.value:
+        if event_type == BrowserEvent:
             self.os_event_selected.emit(event_id)
         else:
             self.os_event_selected.emit("")

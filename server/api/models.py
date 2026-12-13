@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from server.shared.enums import EventType
 
 
 class PhoneEventSchema(BaseModel):
@@ -24,7 +23,6 @@ class OSEventSchema(BaseModel):
     executable: str
     title: str
     publisher: str | None
-    category: EventType
     event_start_time: int
     event_end_time: int
     recent_windows: list["OSEventSchema"] = Field(default_factory=list)
