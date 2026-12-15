@@ -2,19 +2,19 @@ import uvicorn
 import os
 
 from fastapi import FastAPI
-import server.logs.tracing
-from server.shared.configs import DB_PATH
-from server.shared.utils import create_db_connection
-from server.processing_layer.event import PhoneMapper
-from server.processing_layer.processor import EventProcessor, TelemetryRepository, OperatingSystemEvent
-from server.shared.configs import LISTEN_TO_ALL_DEVICES
-from server.api.models import PhoneEventSchema, OSEventSchema
-from server.event_classifier.classifier import HardCodedClassifier, MLClassifier, LLMClassifier
-from server.event_classifier.pipeline import ClassifierPipeline
-from server.event_classifier.event_feature_extractor import EventFeatureExtractor
-from server.shared.utils import validate_env_variable
+import app.logs.tracing
+from shared.configs import DB_PATH
+from shared.utils import create_db_connection
+from processing_layer.event import PhoneMapper
+from processing_layer.processor import EventProcessor, TelemetryRepository, OperatingSystemEvent
+from shared.configs import LISTEN_TO_ALL_DEVICES
+from api.models import PhoneEventSchema, OSEventSchema
+from event_classifier.classifier import HardCodedClassifier, MLClassifier, LLMClassifier
+from event_classifier.pipeline import ClassifierPipeline
+from event_classifier.event_feature_extractor import EventFeatureExtractor
+from shared.utils import validate_env_variable
 from dotenv import load_dotenv
-from server.logs.logger import logger, logging_context
+from logs.logger import logger, logging_context
 from .middleware import register_middleware
 from opentelemetry import trace
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -73,6 +73,6 @@ if __name__ == "__main__":
         TELEMETRY_SERVER_HOST = '0.0.0.0'
 
     uvicorn.run(
-        "server.api.api:app", host=TELEMETRY_SERVER_HOST, port=TELEMETRY_SERVER_PORT, reload=True
+        "api.api:app", host=TELEMETRY_SERVER_HOST, port=TELEMETRY_SERVER_PORT, reload=True
     )
     

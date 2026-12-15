@@ -9,12 +9,12 @@ from PySide6.QtWidgets import (
     QVBoxLayout
 )
 from PySide6.QtCore import Qt, Signal
-from server.processing_layer.enums import EventCategory
-from server.processing_layer.event import BrowserEvent
-from server.event_classifier.classifier import Classification
-from server.event_classifier.enums import ClassificationRole
-from server.processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
-from server.db.repository import TelemetryRepository
+from processing_layer.enums import EventCategory
+from processing_layer.event import BrowserEvent
+from event_classifier.classifier import Classification
+from event_classifier.enums import ClassificationRole
+from processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
+from db.repository import TelemetryRepository
 from .column import Column
 
 class TelemetryTable(QTableWidget):

@@ -8,8 +8,8 @@ from PySide6.QtCharts import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter, QColor
-from server.db.repository import TelemetryRepository
-from server.processing_layer.sql_queries import SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD
+from db.repository import TelemetryRepository
+from processing_layer.sql_queries import SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD
 
 class TelemetryDistributionChart(QChartView):
 

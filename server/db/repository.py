@@ -1,11 +1,10 @@
-from sqlite3 import Connection
-from server.processing_layer.event import OperatingSystemEvent, OS_EVENTS_ADAPTER, BrowserEvent, Event
-from server.processing_layer.sql_queries import INSERT_OS_EVENTS_QUERY, INSERT_BROWSER_EVENTS_QUERY, UPDATE_EVENT_CLASS_QUERY
-from server.event_classifier.classifier import Classification
-from server.logs.logger import logger
-from typing import Any
-
 import sqlite3
+
+from sqlite3 import Connection
+from processing_layer.event import OperatingSystemEvent, OS_EVENTS_ADAPTER, BrowserEvent, Event
+from server.db.sql_queries import INSERT_OS_EVENTS_QUERY, INSERT_BROWSER_EVENTS_QUERY
+from logs.logger import logger
+
 
 class TelemetryRepository:
     def __init__(self, db: Connection):
@@ -60,22 +59,3 @@ class TelemetryRepository:
         except sqlite3.Error as e:
             logger.error(F"Failed to insert {len(events[OperatingSystemEvent])} OS events and {len(events[BrowserEvent])} Browser events into the database.")
             print(e)
-
-    def get_events(self, query: str, params: tuple = ()) -> tuple[list|None, list[Any]]:
-        cursor = self.db.execute(query, params)
-        data = cursor.fetchall()
-        return data
-    
-
-    def update_classification(self, row_id: int, classification: Classification, table: str):
-        self.db.execute(UPDATE_EVENT_CLASS_QUERY.format(table=table),
-        (
-            classification.class_,
-            classification.classified_at,
-            classification.classified_by.value,
-            classification.confidence,
-            row_id
-        ))
-        self.db.commit()
-
-    

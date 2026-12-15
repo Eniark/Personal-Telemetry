@@ -1,5 +1,5 @@
-from server.shared.configs import DB_PATH
-from server.shared.utils import create_db_connection
+from shared.configs import DB_PATH
+from shared.utils import create_db_connection
 
 
 def create_os_events_table(cursor):

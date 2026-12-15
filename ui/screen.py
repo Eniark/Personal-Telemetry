@@ -16,8 +16,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QTimer, QDate, Qt, QSignalBlocker
 
-from server.shared.utils import create_db_connection
-from server.db.repository import TelemetryRepository
+from ui.shared.utils import create_db_connection
+from ui.db.repository import TelemetryRepository
 from server.shared.configs import (
     DB_PATH,
     MEDIA_FOLDER,
@@ -25,7 +25,7 @@ from server.shared.configs import (
 )
 
 from .draggable_button import DraggableButton
-from .enums import SlidingStrategy
+from .shared.enums import SlidingStrategy
 from .telemetry_panel import TelemetryPanel
 from .tables.table_widgets import OsEventsTable, BrowserEventsTable
 from .dashboard.distribution_chart import TelemetryDistributionChart

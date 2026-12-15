@@ -190,7 +190,7 @@ if __name__=='__main__':
     db = create_db_connection(QUEUE_DB_PATH)
     repository = EventRepository(db)
     server = WindowsAgentServer(host=TELEMETRY_SERVER_HOST, port=WINDOWS_AGENT_SERVER_HOST)
-    listener = WindowsEventListener(event_queue, browser_event_queue=server.event_queue, queue_repository=repository)
+    listener = WindowsEventListener(event_queue, browser_event_queue=event_queue, queue_repository=repository)
 
     server.start()
     listener.monitor_queue()

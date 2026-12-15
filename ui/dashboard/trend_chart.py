@@ -14,9 +14,9 @@ from PySide6.QtWidgets import (
     QToolTip
 )
 
-from server.processing_layer.enums import EventCategory
-from server.db.repository import TelemetryRepository
-from server.processing_layer.sql_queries import SELECT_EVENTS_TREND_PREVIOUS_PERIOD
+from processing_layer.enums import EventCategory
+from db.repository import TelemetryRepository
+from processing_layer.sql_queries import SELECT_EVENTS_TREND_PREVIOUS_PERIOD
 
 class TelemetryStackedBarChart(QChartView):
 

@@ -3,17 +3,17 @@ import pandas as pd
 import numpy as np
 
 from ollama import chat
-from server.processing_layer.enums import EventCategory
+from processing_layer.enums import EventCategory
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
-from server.shared.configs import MODEL_PATH
+from shared.configs import MODEL_PATH
 from .enums import ClassificationRole
 from typing import TYPE_CHECKING, ClassVar
-from server.logs.logger import logger, logging_context
+from logs.logger import logger, logging_context
 
 if TYPE_CHECKING:
-    from server.event_classifier.pipeline import EnrichedEvent
+    from event_classifier.pipeline import EnrichedEvent
 
 class Classifier(ABC):
     def classify(self, event: "EnrichedEvent") -> tuple[float, EventCategory]:
