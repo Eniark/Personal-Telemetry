@@ -59,6 +59,15 @@ async def phone_event_endpoint(payload: list[PhoneEventSchema]): # the phone sen
                 event_processor.handle_os_event(event)
         return {"ok": True}
 
+@app.post("/update_classification")
+async def update_classification_endpoint(payload: dict):
+    event_id = payload.get("event_id")
+    classification = payload.get("classification")
+    with tracer.start_as_current_span('handle_update_classification_event') and logging_context("Repository"):
+        repository.update_classification(event_id=event_id, classification=classification, table=repository.TABLE_NAME)
+
+    return {"ok": True}
+
 @app.get("/health")
 async def health():
     return {"ok": True}

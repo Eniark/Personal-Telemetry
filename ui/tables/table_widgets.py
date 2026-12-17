@@ -1,5 +1,7 @@
 
 import datetime
+import requests
+
 from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
@@ -16,6 +18,9 @@ from event_classifier.enums import ClassificationRole
 from processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
 from db.repository import TelemetryRepository
 from .column import Column
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class TelemetryTable(QTableWidget):
     TABLE_NAME = None
@@ -92,7 +97,7 @@ class TelemetryTable(QTableWidget):
         column_key = list(self.COLUMN_CONFIGS)[idx]
         return self.COLUMN_CONFIGS.get(column_key)
     
-    def update_classification(self, row_id: str, dropdown: QComboBox) -> None:
+    def update_classification(self, event_id: str, dropdown: QComboBox) -> None:
         classification = Classification(
             class_ = dropdown.currentText(),
             classified_at = datetime.datetime.now(),
@@ -100,7 +105,17 @@ class TelemetryTable(QTableWidget):
             confidence = 100
         )
 
-        self.repository.update_classification(row_id=row_id, classification=classification, table=self.TABLE_NAME)
+        requests.put(
+            url="http://localhost:8000/classify_event",
+            json={
+                "event_id": event_id,
+                "type": self.TABLE_NAME,
+                "classification": classification.__dict__
+            },
+            timeout=5
+        )
+
+        # self.repository.update_classification(row_id=event_id, classification=classification, table=self.TABLE_NAME)
     
     def _delete_record(self) -> None:
         button = self.sender()
