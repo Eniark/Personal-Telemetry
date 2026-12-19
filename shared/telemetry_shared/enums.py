@@ -1,5 +1,6 @@
 from enum import Enum
 
+
 class EventCategory(Enum):
     STUDYING = ("studying", "#22C55E")
     GAMING = ("gaming", "#818CF8")
@@ -19,3 +20,13 @@ class EventCategory(Enum):
             return cls(value).color
         except ValueError:
             return default
+
+
+class ClassificationRole(Enum):
+    USER = 'user'
+    AI = 'ai'
+
+
+class SlidingStrategy(Enum):
+    IN = 'IN'
+    OUT = 'OUT'

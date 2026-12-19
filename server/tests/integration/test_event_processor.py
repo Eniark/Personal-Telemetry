@@ -1,5 +1,5 @@
-from processing_layer.processor import EventProcessor
-from processing_layer.event import OperatingSystemEvent
+from event_processor.processor import EventProcessor
+from event_processor.event import OperatingSystemEvent
 from api.models import OSEventSchema
 from sqlite3 import Connection
 from datetime import datetime

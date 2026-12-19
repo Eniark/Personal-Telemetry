@@ -3,7 +3,7 @@ from PySide6.QtGui import QIcon, QTransform
 from PySide6.QtWidgets import QApplication, QPushButton
 
 from .telemetry_panel import TelemetryPanel
-from .shared.enums import SlidingStrategy
+from telemetry_shared.enums import SlidingStrategy
 
 
 class DraggableButton(QPushButton):

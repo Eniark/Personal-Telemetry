@@ -11,24 +11,22 @@ from PySide6.QtWidgets import (
     QVBoxLayout
 )
 from PySide6.QtCore import Qt, Signal
-from processing_layer.enums import EventCategory
-from processing_layer.event import BrowserEvent
-from event_classifier.classifier import Classification
-from event_classifier.enums import ClassificationRole
-from processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
-from db.repository import TelemetryRepository
+from telemetry_shared.enums import EventCategory, ClassificationRole
 from .column import Column
 from dotenv import load_dotenv
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from ui.api_client import TelemetryAPIClient
 load_dotenv()
 
 class TelemetryTable(QTableWidget):
     TABLE_NAME = None
     TABLE_HEIGHT = 300
 
-    def __init__(self, repository: TelemetryRepository):
+    def __init__(self, api_client: "TelemetryAPIClient"):
         super().__init__()
-        self.repository = repository
+        self.api_client = api_client
         self.max_rows = 20
 
     def _preconfigure_table(self, n_rows: int):
@@ -85,7 +83,7 @@ class TelemetryTable(QTableWidget):
             self.setCellWidget(row_idx, class_col_idx, event_category_dropdown)
             self.setCellWidget(row_idx, action_col_idx, action_button)
             row_id = row[0]
-            action_button.clicked.connect(lambda _, row_id=row_id, dropdown=event_category_dropdown: self.update_classification(row_id=row_id, dropdown=dropdown))
+            action_button.clicked.connect(lambda _, row_id=row_id, dropdown=event_category_dropdown: self.api_client.update_classification(row_id=row_id, classification=dropdown.currentText()))
             action_button.clicked.connect(self._delete_record)
 
         self._postconfigure_table()
@@ -96,26 +94,6 @@ class TelemetryTable(QTableWidget):
     def get_column(self, idx: str) -> Column:
         column_key = list(self.COLUMN_CONFIGS)[idx]
         return self.COLUMN_CONFIGS.get(column_key)
-    
-    def update_classification(self, event_id: str, dropdown: QComboBox) -> None:
-        classification = Classification(
-            class_ = dropdown.currentText(),
-            classified_at = datetime.datetime.now(),
-            classified_by = ClassificationRole.USER,
-            confidence = 100
-        )
-
-        requests.put(
-            url="http://localhost:8000/classify_event",
-            json={
-                "event_id": event_id,
-                "type": self.TABLE_NAME,
-                "classification": classification.__dict__
-            },
-            timeout=5
-        )
-
-        # self.repository.update_classification(row_id=event_id, classification=classification, table=self.TABLE_NAME)
     
     def _delete_record(self) -> None:
         button = self.sender()
@@ -137,8 +115,8 @@ class BrowserEventsTable(TelemetryTable):
         "class": Column(title="Proposed Class", width=100, text_alignment="center"),
         "action": Column(title="Action", width=75, text_alignment="center"),
     }
-    def __init__(self, repository: TelemetryRepository):
-        super().__init__(repository)
+    def __init__(self, api_client: "TelemetryAPIClient"):
+        super().__init__(api_client)
         self.populate_table(os_event_id=None)
 
     def populate_table(self, os_event_id: str | None = None) -> None:
@@ -146,7 +124,7 @@ class BrowserEventsTable(TelemetryTable):
             self.setRowCount(0)
             return
 
-        events = self.repository.get_events(query=SELECT_BROWSER_EVENTS_QUERY, params=(os_event_id,))
+        events = self.api_client.get_events(table=self.TABLE_NAME, params=(os_event_id,))
         self._populate_table(events)
 
 class OsEventsTable(TelemetryTable):
@@ -163,8 +141,8 @@ class OsEventsTable(TelemetryTable):
         "class": Column(title="Proposed Class", width=100, text_alignment="center"),
         "action": Column(title="Action", width=75, text_alignment="center"),
     }
-    def __init__(self, repository: TelemetryRepository):
-        super().__init__(repository)
+    def __init__(self, api_client: "TelemetryAPIClient"):
+        super().__init__(api_client)
         self.populate_table()
     
     
@@ -174,13 +152,13 @@ class OsEventsTable(TelemetryTable):
         event_id = self.item(row_idx, 1).text()
         event_executable = self.item(row_idx, 3).text()
 
-        if event_executable in BrowserEvent.BROWSER_SOURCES:
-            self.os_event_selected.emit(event_id)
-        else:
-            self.os_event_selected.emit("")
+        # if event_executable in BrowserEvent.BROWSER_SOURCES:
+        #     self.os_event_selected.emit(event_id)
+        # else:
+        #     self.os_event_selected.emit("")
         
     def populate_table(self) -> None:
-        events = self.repository.get_events(query=SELECT_OS_EVENTS_QUERY)
+        events = self.api_client.get_events(table=self.TABLE_NAME)
         self._populate_table(events)
         self.itemClicked.connect(self.show_events_table)
 

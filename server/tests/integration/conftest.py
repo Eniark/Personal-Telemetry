@@ -1,7 +1,7 @@
 import pytest
 
 from db.repository import TelemetryRepository
-from processing_layer.processor import EventProcessor
+from event_processor.processor import EventProcessor
 from event_classifier.pipeline import ClassifierPipeline, EventFeatureExtractor
 from event_classifier.classifier import MLClassifier
 from db.init_db import initialize_db

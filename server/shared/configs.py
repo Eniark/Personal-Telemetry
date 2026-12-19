@@ -13,8 +13,7 @@ EVENTS_FOLDER = LOGS_FOLDER / "events"
 TRACES_FOLDER = LOGS_FOLDER / "traces" 
 LOGS_FILE_NAME = datetime.now().strftime(LOGS_FILENAME_FORMAT)
 
-# UI Settings
-MEDIA_FOLDER = Path('ui') / 'media'
+
 
 # Database configs
 DB_NAME = "telemetry.db"
@@ -25,6 +24,3 @@ MODEL_PATH = SERVER_ROOT / 'event_classifier'/ 'event_classifier.joblib'
 
 # Connection settings
 LISTEN_TO_ALL_DEVICES = True
-
-# Dashboard configuration
-DASHBOARD_REFRESH_INTERVAL_MS = 1 * 60 * 1000  # 1 minute

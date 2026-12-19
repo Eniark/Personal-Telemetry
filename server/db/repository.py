@@ -1,15 +1,14 @@
 import sqlite3
 
 from sqlite3 import Connection
-from processing_layer.event import OperatingSystemEvent, OS_EVENTS_ADAPTER, BrowserEvent, Event
-from server.db.sql_queries import INSERT_OS_EVENTS_QUERY, INSERT_BROWSER_EVENTS_QUERY
+from event_processor.event import OperatingSystemEvent, OS_EVENTS_ADAPTER, BrowserEvent, Event
+from db.sql_queries import INSERT_OS_EVENTS_QUERY, INSERT_BROWSER_EVENTS_QUERY, UPDATE_EVENT_CLASS_QUERY
 from logs.logger import logger
 from sqlite3 import Connection
-from server.db.sql_queries import UPDATE_EVENT_CLASS_QUERY
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from server.event_classifier.classifier import Classification
+    from event_classifier.classifier import Classification
 
 class TelemetryRepository:
     def __init__(self, db: Connection):

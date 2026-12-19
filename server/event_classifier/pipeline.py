@@ -4,7 +4,7 @@ from .event_feature_extractor import EventFeatureExtractor
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from processing_layer.event import Event
+    from event_processor.event import Event
 
 class ClassifierPipeline:
     def __init__(self, preprocessor: EventFeatureExtractor, classifier:Classifier):

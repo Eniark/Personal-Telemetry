@@ -1,18 +1,18 @@
 import uvicorn
 import os
+import logs.tracing
 
 from fastapi import FastAPI
-import app.logs.tracing
+from db.sql_queries import SELECT_BROWSER_EVENTS_QUERY, SELECT_OS_EVENTS_QUERY
 from shared.configs import DB_PATH
-from shared.utils import create_db_connection
-from processing_layer.event import PhoneMapper
-from processing_layer.processor import EventProcessor, TelemetryRepository, OperatingSystemEvent
+from telemetry_shared.utils import create_db_connection, validate_env_variable
+from event_processor.event import PhoneMapper
+from event_processor.processor import EventProcessor, TelemetryRepository, OperatingSystemEvent
 from shared.configs import LISTEN_TO_ALL_DEVICES
 from api.models import PhoneEventSchema, OSEventSchema
 from event_classifier.classifier import HardCodedClassifier, MLClassifier, LLMClassifier
 from event_classifier.pipeline import ClassifierPipeline
 from event_classifier.event_feature_extractor import EventFeatureExtractor
-from shared.utils import validate_env_variable
 from dotenv import load_dotenv
 from logs.logger import logger, logging_context
 from .middleware import register_middleware
@@ -59,7 +59,7 @@ async def phone_event_endpoint(payload: list[PhoneEventSchema]): # the phone sen
                 event_processor.handle_os_event(event)
         return {"ok": True}
 
-@app.post("/update_classification")
+@app.put("/update_classification")
 async def update_classification_endpoint(payload: dict):
     event_id = payload.get("event_id")
     classification = payload.get("classification")
@@ -70,6 +70,20 @@ async def update_classification_endpoint(payload: dict):
 
 @app.get("/health")
 async def health():
+    return {"ok": True}
+
+@app.get("/events")
+async def get_events(payload: dict):
+    with tracer.start_as_current_span('handle_get_events') and logging_context("Repository"):
+        table = payload.get("table")
+        params = payload.get("params", ())
+        if table not in [repository.TABLE_NAME, repository.BROWSER_TABLE_NAME]:
+            return {"ok": False, "error": "Invalid table name"}
+        elif table == 'os_events':
+            query = SELECT_OS_EVENTS_QUERY
+        elif table == 'browser_events':
+            query = SELECT_BROWSER_EVENTS_QUERY
+        events = repository.get_events(query=query, params=params)
     return {"ok": True}
 
 
