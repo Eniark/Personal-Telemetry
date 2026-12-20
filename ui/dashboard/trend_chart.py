@@ -199,8 +199,8 @@ class TelemetryStackedBarChart(QChartView):
 
         source = self.data_source_dropdown.currentData()
         frequency = self.frequency_dropdown.currentData()
-        start_date = self.start_date_picker.date().toPython()
-        end_date = self.end_date_picker.date().toPython()
+        start_date = self.start_date_picker.date().toPython().isoformat()
+        end_date = self.end_date_picker.date().toPython().isoformat()
 
         table_name = 'browser_events' if source=='browser' else 'os_events'
 

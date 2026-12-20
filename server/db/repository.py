@@ -1,8 +1,9 @@
+from http.client import HTTPException
 import sqlite3
 
 from sqlite3 import Connection
 from event_processor.event import OperatingSystemEvent, OS_EVENTS_ADAPTER, BrowserEvent, Event
-from db.sql_queries import INSERT_OS_EVENTS_QUERY, INSERT_BROWSER_EVENTS_QUERY, UPDATE_EVENT_CLASS_QUERY
+from db.sql_queries import INSERT_OS_EVENTS_QUERY, INSERT_BROWSER_EVENTS_QUERY, SELECT_EVENTS_TREND_PREVIOUS_PERIOD, SELECT_OS_EVENTS_QUERY, UPDATE_EVENT_CLASS_QUERY, SELECT_BROWSER_EVENTS_QUERY, SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD
 from logs.logger import logger
 from sqlite3 import Connection
 from typing import Any, TYPE_CHECKING
@@ -11,6 +12,7 @@ if TYPE_CHECKING:
     from event_classifier.classifier import Classification
 
 class TelemetryRepository:
+    SUPPORTED_TABLES = ["os_events", "browser_events"]
     def __init__(self, db: Connection):
         self.db = db
 
@@ -64,7 +66,32 @@ class TelemetryRepository:
             logger.error(F"Failed to insert {len(events[OperatingSystemEvent])} OS events and {len(events[BrowserEvent])} Browser events into the database.")
             print(e)
 
-    def get_events(self, query: str, params: tuple = ()) -> tuple[list|None, list[Any]]:
+    def get_distribution(self, table: str, period: str) -> tuple[list|None, list[Any]]:
+        if table not in self.SUPPORTED_TABLES:
+            raise HTTPException(status_code=400, detail="Invalid table name")
+
+        query = SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD.format(table=table, period=period)
+        cursor = self.db.execute(query)
+        data = cursor.fetchall()
+        return data
+
+    def get_trend(self, table: str, frequency: str, start_date: str, end_date: str) -> tuple[list|None, list[Any]]:
+        if table not in self.SUPPORTED_TABLES:
+            raise HTTPException(status_code=400, detail="Invalid table name")
+
+        query = SELECT_EVENTS_TREND_PREVIOUS_PERIOD.format(table=table, frequency=frequency)
+        cursor = self.db.execute(query, (start_date, end_date))
+        data = cursor.fetchall()
+        return data
+
+    def get_events(self, table: str, params: tuple = ()) -> tuple[list|None, list[Any]]:
+        if table == "os_events":
+            query = SELECT_OS_EVENTS_QUERY
+        elif table == "browser_events":
+            query = SELECT_BROWSER_EVENTS_QUERY
+        else:
+            raise HTTPException(status_code=400, detail="Invalid table name")
+
         cursor = self.db.execute(query, params)
         data = cursor.fetchall()
         return data

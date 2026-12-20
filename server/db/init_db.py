@@ -51,6 +51,12 @@ def create_browser_events_table(cursor):
             FOREIGN KEY (os_event_id) REFERENCES os_events(event_id) 
         )
         """)
+    cursor.execute(
+        """
+            CREATE INDEX IF NOT EXISTS idx_browser_events_os_event_id
+            ON browser_events(os_event_id);
+        """)
+
 
 def create_distribution_view(cursor, table_name, period="today"):
     cursor.execute(f"DROP VIEW IF EXISTS \"main\".\"{table_name}_class_distribution_{period}\"");

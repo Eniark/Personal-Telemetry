@@ -2,8 +2,7 @@ import uvicorn
 import os
 import logs.tracing
 
-from fastapi import FastAPI
-from db.sql_queries import SELECT_BROWSER_EVENTS_QUERY, SELECT_OS_EVENTS_QUERY
+from fastapi import FastAPI, Query
 from shared.configs import DB_PATH
 from telemetry_shared.utils import create_db_connection, validate_env_variable
 from event_processor.event import PhoneMapper
@@ -31,7 +30,7 @@ hardcoded_classifier = ClassifierPipeline(preprocessor=EventFeatureExtractor(), 
 ml_classifier = ClassifierPipeline(preprocessor=EventFeatureExtractor(), classifier=MLClassifier())
 llm_classifier = ClassifierPipeline(preprocessor=EventFeatureExtractor(), classifier= LLMClassifier())
 
-db = create_db_connection(DB_PATH)
+db = create_db_connection(DB_PATH, mode="row_factory")
 repository = TelemetryRepository(db)
 event_processor = EventProcessor(repository, [
     # hardcoded_classifier, 
@@ -72,19 +71,28 @@ async def update_classification_endpoint(payload: dict):
 async def health():
     return {"ok": True}
 
-@app.get("/events")
-async def get_events(payload: dict):
+@app.get("/trend")
+async def get_trend(payload: dict, table: str = Query(..., description="The table name to query events from")):
     with tracer.start_as_current_span('handle_get_events') and logging_context("Repository"):
-        table = payload.get("table")
+        frequency = payload.get("frequency", "previous_30_days")
+        start_date = payload.get("start_date")
+        end_date = payload.get("end_date")
+        events = repository.get_trend(table=table, frequency=frequency, start_date=start_date, end_date=end_date)
+    return events
+
+@app.get("/distribution")
+async def get_distribution(payload: dict, table: str = Query(..., description="The table name to query events from")):
+    with tracer.start_as_current_span('handle_get_events') and logging_context("Repository"):
+        period = payload.get("period", "previous_30_days")
+        events = repository.get_distribution(table=table, period=period)
+    return events
+
+@app.get("/events")
+async def get_events(payload: dict, table: str = Query(..., description="The table name to query events from")):
+    with tracer.start_as_current_span('handle_get_events') and logging_context("Repository"):
         params = payload.get("params", ())
-        if table not in [repository.TABLE_NAME, repository.BROWSER_TABLE_NAME]:
-            return {"ok": False, "error": "Invalid table name"}
-        elif table == 'os_events':
-            query = SELECT_OS_EVENTS_QUERY
-        elif table == 'browser_events':
-            query = SELECT_BROWSER_EVENTS_QUERY
-        events = repository.get_events(query=query, params=params)
-    return {"ok": True}
+        events = repository.get_events(table=table, params=params)
+    return events
 
 
 if __name__ == "__main__":
