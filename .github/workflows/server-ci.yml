@@ -33,6 +33,9 @@ jobs:
           pip install -e ./shared
           pip install -r server/requirements.txt
           pip install pytest
+      
+      - name: CD into server directory
+        working-directory: server
         
       - name: Run CI tests
-        run: python -m pytest server/tests/ -v
+        run: python -m pytest tests/ -v
