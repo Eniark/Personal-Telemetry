@@ -9,15 +9,15 @@ import win32api
 import threading
 import os
 
-from .api import WindowsAgentServer
-from ..shared.models import OSEvent, OS_EVENTS_ADAPTER
-from agents.windows.db.repository import EventRepository
+from client.api import WindowsAgentServer
+from telemetry_shared.models import OSEvent, OS_EVENTS_ADAPTER
+from telemetry_shared.utils import create_db_connection, validate_env_variable
+from db.repository import EventRepository
+from db.init_db import init_db
 from dotenv import load_dotenv
 from queue import Queue, Empty
 from collections import deque
-from ..shared.utils import create_db_connection, validate_env_variable
-from ..shared.configs import QUEUE_DB_PATH
-from agents.windows.db.init_db import init_db
+from shared.configs import QUEUE_DB_PATH
 load_dotenv()
 
 class WindowsEventListener:
@@ -187,7 +187,7 @@ if __name__=='__main__':
     TELEMETRY_SERVER_HOST = os.getenv("WINDOWS_AGENT_SERVER_HOST")
 
     event_queue = Queue()
-    db = create_db_connection(QUEUE_DB_PATH)
+    db = create_db_connection(QUEUE_DB_PATH, mode="row_factory")
     repository = EventRepository(db)
     server = WindowsAgentServer(host=TELEMETRY_SERVER_HOST, port=WINDOWS_AGENT_SERVER_HOST)
     listener = WindowsEventListener(event_queue, browser_event_queue=event_queue, queue_repository=repository)

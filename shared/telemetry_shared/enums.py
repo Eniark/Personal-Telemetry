@@ -1,6 +1,5 @@
 from enum import Enum
 
-
 class EventCategory(Enum):
     STUDYING = ("studying", "#22C55E")
     GAMING = ("gaming", "#818CF8")

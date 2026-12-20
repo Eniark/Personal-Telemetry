@@ -1,9 +1,9 @@
-from agents.windows.shared.configs import QUEUE_DB_PATH
-from agents.windows.shared.utils import create_db_connection
+from shared.configs import QUEUE_DB_PATH
+from telemetry_shared.utils import create_db_connection
 
 
 def init_db():
-    with create_db_connection(QUEUE_DB_PATH) as conn:
+    with create_db_connection(QUEUE_DB_PATH, mode="row_factory") as conn:
 
         cursor = conn.cursor()
         
