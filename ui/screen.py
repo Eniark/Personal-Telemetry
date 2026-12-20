@@ -16,30 +16,28 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QTimer, QDate, Qt, QSignalBlocker
 
-from server.shared.utils import create_db_connection
-from server.db.repository import TelemetryRepository
-from server.shared.configs import (
-    DB_PATH,
+from telemetry_shared.utils import validate_env_variable
+from .configs import (
     MEDIA_FOLDER,
     DASHBOARD_REFRESH_INTERVAL_MS
 )
 
-from .draggable_button import DraggableButton
-from .enums import SlidingStrategy
-from .telemetry_panel import TelemetryPanel
+from .dashboard.draggable_button import DraggableButton
+from telemetry_shared.enums import SlidingStrategy
+from .dashboard.telemetry_panel import TelemetryPanel
 from .tables.table_widgets import OsEventsTable, BrowserEventsTable
 from .dashboard.distribution_chart import TelemetryDistributionChart
 from .dashboard.trend_chart import TelemetryStackedBarChart
 from .dashboard.button_group import ButtonGroup
+from .api_client import TelemetryAPIClient
 
+from dotenv import load_dotenv
 
-def create_repository() -> TelemetryRepository:
-    db = create_db_connection(DB_PATH, mode="row_factory")
-    return TelemetryRepository(db)
+load_dotenv()
 
 
 def create_panel(
-    repository: TelemetryRepository,
+    api_client: TelemetryAPIClient,
     screen_size: int
 ) -> TelemetryPanel:
 
@@ -66,13 +64,9 @@ def create_panel(
     button_layout.addWidget(quit_button)
     button_layout.addStretch()
 
-    browser_events_table = BrowserEventsTable(
-        repository=repository
-    )
+    browser_events_table = BrowserEventsTable(api_client=api_client)
 
-    os_events_table = OsEventsTable(
-        repository=repository
-    )
+    os_events_table = OsEventsTable(api_client=api_client)
 
     os_events_table.os_event_selected.connect(
         browser_events_table.populate_table
@@ -230,7 +224,7 @@ def create_panel(
     distribution_chart = TelemetryDistributionChart(
         data_source_dropdown=event_source,
         time_range_drpdwn=time_range,
-        repository=repository
+        api_client=api_client,
     )
 
     distribution_layout.addWidget(distribution_chart)
@@ -246,7 +240,7 @@ def create_panel(
         frequency_dropdown=frequency_dropdown,
         start_date_picker=start_date_picker,
         end_date_picker=end_date_picker,
-        repository=repository
+        api_client=api_client,
     )
 
     trend_layout.addWidget(trend_chart)
@@ -464,9 +458,11 @@ def connect_signals(
 
 
 def main() -> int:
+    validated_env_vars = validate_env_variable(REQUIRED_ENV_VARS=["TELEMETRY_SERVER_HOST", "TELEMETRY_SERVER_PORT"])
+    TELEMETRY_SERVER_URL = f'{validated_env_vars[0]}:{validated_env_vars[1]}'
+    
+    api_client = TelemetryAPIClient(base_url=TELEMETRY_SERVER_URL)
     app = QApplication(sys.argv)
-
-    repository = create_repository()
 
     screen_width = (
         QApplication.primaryScreen()
@@ -474,7 +470,7 @@ def main() -> int:
         .width()
     )
 
-    panel = create_panel(repository, screen_width)
+    panel = create_panel(api_client, screen_width)
     button = create_button()
 
     position_widgets(button, panel)

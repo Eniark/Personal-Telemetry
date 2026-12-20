@@ -1,0 +1,7 @@
+pyproject.toml
+telemetry_shared/enums.py
+telemetry_shared/utils.py
+telemetry_shared.egg-info/PKG-INFO
+telemetry_shared.egg-info/SOURCES.txt
+telemetry_shared.egg-info/dependency_links.txt
+telemetry_shared.egg-info/top_level.txt

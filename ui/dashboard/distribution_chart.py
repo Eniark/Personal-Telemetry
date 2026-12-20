@@ -8,16 +8,15 @@ from PySide6.QtCharts import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter, QColor
-from server.db.repository import TelemetryRepository
-from server.processing_layer.sql_queries import SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD
+from ui.api_client import TelemetryAPIClient
 
 class TelemetryDistributionChart(QChartView):
 
-    def __init__(self, data_source_dropdown, time_range_drpdwn, repository: TelemetryRepository, parent=None):
+    def __init__(self, data_source_dropdown, time_range_drpdwn, api_client: TelemetryAPIClient, parent=None):
         super().__init__(parent)
         self.data_source_dropdown = data_source_dropdown
         self.time_range_drpdwn = time_range_drpdwn
-        self.repository = repository
+        self.api_client = api_client
 
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -111,10 +110,14 @@ class TelemetryDistributionChart(QChartView):
     def refresh_dashboard(self, is_percentage: bool):
         table_name = self.data_source_dropdown.currentData()
         period = self.time_range_drpdwn.currentData()
-        
-        self.data = self.repository.get_events(
-            SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD.format(table=table_name, period=period)
+
+
+        self.data = self.api_client.get_event_distribution(
+            table_name=table_name,
+            period=period
         )
+            # SELECT_EVENTS_DISTRIBUTION_PREVIOUS_PERIOD.format(table=table_name, period=period)
+        
         self.populate_chart(self.data, is_percentage)
 
 

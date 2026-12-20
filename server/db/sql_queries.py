@@ -39,6 +39,8 @@ INSERT_OS_EVENTS_QUERY = """
         DO NOTHING;
 """
 
+
+
 SELECT_OS_EVENTS_QUERY = """
     SELECT 
         id,
@@ -47,10 +49,15 @@ SELECT_OS_EVENTS_QUERY = """
         executable,
         event_start_time,
         event_end_time,
-        ROUND(model_confidence, 3) AS model_confidence, 
-        class
-    FROM os_events
-    WHERE classification_approved=false
+        ROUND(model_confidence, 3) AS model_confidence,
+        class,
+        EXISTS (
+            SELECT 1
+            FROM browser_events AS be
+            WHERE be.os_event_id = oe.event_id
+        ) AS has_browser_events
+    FROM os_events AS oe
+    WHERE classification_approved = FALSE
     ORDER BY event_start_time DESC;
 """
 
@@ -66,6 +73,7 @@ SELECT_BROWSER_EVENTS_QUERY = """
     FROM browser_events
     WHERE os_event_id=?
 """
+
 
 UPDATE_EVENT_CLASS_QUERY = """
     UPDATE {table}

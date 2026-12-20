@@ -1,5 +1,5 @@
 from fastapi import Request
-from server.logs.logger import logger, logging_context
+from logs.logger import logger, logging_context
 
 def register_middleware(app):
     @app.middleware("http")

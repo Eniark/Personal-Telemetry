@@ -1,13 +1,13 @@
 import datetime
 
-from server.db.repository import TelemetryRepository
-from server.processing_layer.event import BrowserEvent, OperatingSystemEvent, Event
-from server.event_classifier.classifier import Classification
-from server.event_classifier.enums import ClassificationRole
-from server.event_classifier.pipeline import ClassifierPipeline
-from server.shared.configs import TIMESTAMP_FORMAT
-from server.logs.logger import logging_context, logger
-from server.processing_layer.event_filter import EventFilter
+from db.repository import TelemetryRepository
+from event_processor.event import BrowserEvent, OperatingSystemEvent, Event
+from event_classifier.classifier import Classification
+from telemetry_shared.enums import ClassificationRole
+from event_classifier.pipeline import ClassifierPipeline
+from shared.configs import TIMESTAMP_FORMAT
+from logs.logger import logging_context, logger
+from event_processor.event_filter import EventFilter
 from opentelemetry import trace
 from collections import defaultdict
 

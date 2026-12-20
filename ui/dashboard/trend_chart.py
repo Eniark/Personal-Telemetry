@@ -1,3 +1,5 @@
+import requests
+
 from PySide6.QtCharts import (
     QChart,
     QChartView,
@@ -14,9 +16,8 @@ from PySide6.QtWidgets import (
     QToolTip
 )
 
-from server.processing_layer.enums import EventCategory
-from server.db.repository import TelemetryRepository
-from server.processing_layer.sql_queries import SELECT_EVENTS_TREND_PREVIOUS_PERIOD
+from telemetry_shared.enums import EventCategory
+from ui.api_client import TelemetryAPIClient
 
 class TelemetryStackedBarChart(QChartView):
 
@@ -26,7 +27,7 @@ class TelemetryStackedBarChart(QChartView):
         frequency_dropdown: QComboBox,
         start_date_picker: QDateEdit,
         end_date_picker: QDateEdit,
-        repository: TelemetryRepository
+        api_client: TelemetryAPIClient
     ):
         super().__init__()
 
@@ -34,7 +35,7 @@ class TelemetryStackedBarChart(QChartView):
         self.frequency_dropdown = frequency_dropdown
         self.start_date_picker = start_date_picker
         self.end_date_picker = end_date_picker
-        self.repository = repository
+        self.api_client = api_client
 
         self.data = []
 
@@ -198,16 +199,16 @@ class TelemetryStackedBarChart(QChartView):
 
         source = self.data_source_dropdown.currentData()
         frequency = self.frequency_dropdown.currentData()
-        start_date = self.start_date_picker.date().toPython()
-        end_date = self.end_date_picker.date().toPython()
+        start_date = self.start_date_picker.date().toPython().isoformat()
+        end_date = self.end_date_picker.date().toPython().isoformat()
 
         table_name = 'browser_events' if source=='browser' else 'os_events'
-        self.data = self.repository.get_events(
-            SELECT_EVENTS_TREND_PREVIOUS_PERIOD.format(table=table_name, frequency=frequency),
-            {
-                "startDate": start_date,
-                "endDate": end_date
-            }
+
+        self.data = self.api_client.get_trend(
+            table_name,
+            frequency,
+            start_date,
+            end_date
         )
 
         self.populate_chart(

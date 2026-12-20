@@ -1,6 +1,6 @@
 import logging
 
-from server.shared.configs import EVENTS_FOLDER, LOGS_FILE_NAME
+from shared.configs import EVENTS_FOLDER, LOGS_FILE_NAME
 from contextlib import contextmanager
 from opentelemetry import trace
 from contextvars import ContextVar

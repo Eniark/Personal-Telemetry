@@ -1,0 +1,20 @@
+FROM python:3.12-slim
+WORKDIR /app
+
+COPY ./server/requirements.txt ./server/requirements.txt
+COPY ./shared ./shared
+
+RUN pip install --upgrade pip
+RUN pip install -e ./shared
+RUN pip install --no-cache-dir -r server/requirements.txt
+
+COPY ./server ./server
+
+WORKDIR server
+
+ENV TELEMETRY_SERVER_PORT=8080
+ENV TELEMETRY_SERVER_HOST=0.0.0.0
+
+EXPOSE ${TELEMETRY_SERVER_PORT}
+
+CMD ["python", "-m", "api.api"]
