@@ -14,7 +14,6 @@ TRACES_FOLDER = LOGS_FOLDER / "traces"
 LOGS_FILE_NAME = datetime.now().strftime(LOGS_FILENAME_FORMAT)
 
 
-
 # Database configs
 DB_NAME = "telemetry.db"
 DB_PATH = SERVER_ROOT / "db" / DB_NAME
