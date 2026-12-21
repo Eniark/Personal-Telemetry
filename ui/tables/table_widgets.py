@@ -7,16 +7,7 @@ from PySide6.QtWidgets import (
     QHeaderView
 )
 from PySide6.QtCore import Qt, Signal
-<<<<<<< HEAD
 from telemetry_shared.enums import EventCategory
-=======
-from server.processing_layer.enums import EventCategory
-from server.processing_layer.event import BrowserEvent
-from server.event_classifier.classifier import Classification
-from server.event_classifier.enums import ClassificationRole
-from server.processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
-from server.db.repository import TelemetryRepository
->>>>>>> main
 from .column import Column
 from dotenv import load_dotenv
 from typing import TYPE_CHECKING
@@ -165,18 +156,11 @@ class OsEventsTable(TelemetryTable):
     def show_events_table(self, item: QTableWidgetItem) -> None:
         row_idx = item.row()
 
-<<<<<<< HEAD
         event_id = self.get_cell_value(row_idx, "event_id")
         event_executable = self.get_cell_value(row_idx, "executable")
         has_browser_events = self.get_cell_value(row_idx, "has_browser_events")
 
         if has_browser_events == '1':
-=======
-        event_id = self.item(row_idx, 1).text()
-        event_executable = self.item(row_idx, 3).text()
-
-        if event_executable in BrowserEvent.BROWSER_SOURCES:
->>>>>>> main
             self.os_event_selected.emit(event_id)
         else:
             self.os_event_selected.emit("")

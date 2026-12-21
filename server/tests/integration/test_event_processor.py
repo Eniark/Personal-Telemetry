@@ -1,18 +1,9 @@
-<<<<<<< HEAD
 from event_processor.processor import EventProcessor
 from event_processor.event import OperatingSystemEvent
 from api.models import OSEventSchema
 from sqlite3 import Connection
 from datetime import datetime
 from shared.configs import TIMESTAMP_FORMAT
-=======
-from server.processing_layer.processor import EventProcessor
-from server.processing_layer.event import OperatingSystemEvent
-from server.api.models import OSEventSchema
-from sqlite3 import Connection
-from datetime import datetime
-from server.shared.configs import TIMESTAMP_FORMAT
->>>>>>> main
 
 def test_event_datetime_format(
     event_processor: EventProcessor, os_event: OSEventSchema, db_connection: Connection

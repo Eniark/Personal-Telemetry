@@ -1,10 +1,6 @@
 import pystray
 from PIL import Image
-<<<<<<< HEAD
 from shared.configs import MEDIA_FOLDER
-=======
-from server.shared.configs import MEDIA_FOLDER
->>>>>>> main
 
 def create_icon():
     icon_path = MEDIA_FOLDER / 'catppuccin.png'

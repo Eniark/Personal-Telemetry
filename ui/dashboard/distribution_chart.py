@@ -16,11 +16,7 @@ class TelemetryDistributionChart(QChartView):
         super().__init__(parent)
         self.data_source_dropdown = data_source_dropdown
         self.time_range_drpdwn = time_range_drpdwn
-<<<<<<< HEAD
         self.api_client = api_client
-=======
-        self.repository = repository
->>>>>>> main
 
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
 
