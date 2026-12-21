@@ -16,8 +16,15 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QTimer, QDate, Qt, QSignalBlocker
 
+<<<<<<< HEAD
 from telemetry_shared.utils import validate_env_variable
 from .configs import (
+=======
+from server.shared.utils import create_db_connection
+from server.db.repository import TelemetryRepository
+from server.shared.configs import (
+    DB_PATH,
+>>>>>>> main
     MEDIA_FOLDER,
     DASHBOARD_REFRESH_INTERVAL_MS
 )

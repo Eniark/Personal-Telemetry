@@ -1,11 +1,20 @@
 import pytest
 
+<<<<<<< HEAD
 from db.repository import TelemetryRepository
 from event_processor.processor import EventProcessor
 from event_classifier.pipeline import ClassifierPipeline, EventFeatureExtractor
 from event_classifier.classifier import MLClassifier
 from db.init_db import initialize_db
 from api.models import OSEventSchema, BrowserEventSchema
+=======
+from server.db.repository import TelemetryRepository
+from server.processing_layer.processor import EventProcessor
+from server.event_classifier.pipeline import ClassifierPipeline, EventFeatureExtractor
+from server.event_classifier.classifier import MLClassifier
+from server.db.init_db import initialize_db
+from server.api.models import OSEventSchema, BrowserEventSchema
+>>>>>>> main
 from sqlite3 import Connection
 
 @pytest.fixture

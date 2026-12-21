@@ -2,6 +2,12 @@ import datetime
 import os
 import sqlite3
 
+<<<<<<<< HEAD:server/shared/telemetry_shared/utils.py
+========
+from server.shared.configs import TIMESTAMP_FORMAT
+
+
+>>>>>>>> main:server/shared/utils.py
 def validate_env_variable(REQUIRED_ENV_VARS = ["TELEMETRY_SERVER_PORT"]):
     validated_env_vars = []
     
