@@ -1,6 +1,6 @@
-from server.processing_layer.event import OperatingSystemEvent, BrowserEvent
-from server.logs.logger import logger
-from server.processing_layer.event import Event
+from event_processor.event import OperatingSystemEvent, BrowserEvent
+from logs.logger import logger
+from event_processor.event import Event
 
 
 class EventFilter:

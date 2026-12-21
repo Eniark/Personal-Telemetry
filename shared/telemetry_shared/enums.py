@@ -19,3 +19,13 @@ class EventCategory(Enum):
             return cls(value).color
         except ValueError:
             return default
+
+
+class ClassificationRole(Enum):
+    USER = 'user'
+    AI = 'ai'
+
+
+class SlidingStrategy(Enum):
+    IN = 'IN'
+    OUT = 'OUT'

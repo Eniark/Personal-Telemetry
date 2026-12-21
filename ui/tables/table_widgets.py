@@ -1,30 +1,35 @@
 
-import datetime
 from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QComboBox,
     QPushButton,
-    QHeaderView,
-    QVBoxLayout
+    QHeaderView
 )
 from PySide6.QtCore import Qt, Signal
-from server.processing_layer.enums import EventCategory
-from server.processing_layer.event import BrowserEvent
-from server.event_classifier.classifier import Classification
-from server.event_classifier.enums import ClassificationRole
-from server.processing_layer.sql_queries import SELECT_OS_EVENTS_QUERY, SELECT_BROWSER_EVENTS_QUERY
-from server.db.repository import TelemetryRepository
+from telemetry_shared.enums import EventCategory
 from .column import Column
+from dotenv import load_dotenv
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ui.api_client import TelemetryAPIClient
+load_dotenv()
 
 class TelemetryTable(QTableWidget):
     TABLE_NAME = None
     TABLE_HEIGHT = 300
 
-    def __init__(self, repository: TelemetryRepository):
+    def __init__(self, api_client: "TelemetryAPIClient"):
         super().__init__()
-        self.repository = repository
+        self.api_client = api_client
         self.max_rows = 20
+
+        self.column_indices = {
+            name: idx
+            for idx, name in enumerate(self.COLUMN_CONFIGS)
+        }
+
 
     def _preconfigure_table(self, n_rows: int):
         self.n_cols = len(self.COLUMN_CONFIGS)
@@ -52,13 +57,15 @@ class TelemetryTable(QTableWidget):
                     self.setColumnHidden(idx, True)
 
     def _postconfigure_table(self):
-        for row_idx in range(self.rowCount()):
-            for col_idx in range(self.columnCount()):
-                column_config = self.get_column(col_idx)
+        for name, config in self.COLUMN_CONFIGS.items():
+            if config.text_alignment != "center":
+                continue
+            col_idx = self.get_column_idx(name)
+
+            for row_idx in range(self.rowCount()):
                 item = self.item(row_idx, col_idx)
 
-
-                if item and column_config and column_config.text_alignment == "center":
+                if item:
                     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
     
     def _populate_table(self, data):
@@ -72,36 +79,23 @@ class TelemetryTable(QTableWidget):
             action_button = QPushButton("Apply")
             event_category_dropdown = QComboBox()
             event_category_dropdown.addItems([category.value for category in EventCategory])
-            event_category_dropdown.setCurrentText(row[class_col_idx])
-            for col_idx, value in enumerate(row):
-                if col_idx != class_col_idx:
-                    value = str(value)
-                    self.setItem(row_idx, col_idx, QTableWidgetItem(value))
+            event_category_dropdown.setCurrentText(row['class'])
+            for name, col_idx in self.column_indices.items():
+                if name in ("class", "action"):
+                    continue
+                value = row.get(name)
+                self.setItem(row_idx,col_idx, QTableWidgetItem(str(value) if value is not None else ""))
             self.setCellWidget(row_idx, class_col_idx, event_category_dropdown)
             self.setCellWidget(row_idx, action_col_idx, action_button)
-            row_id = row[0]
-            action_button.clicked.connect(lambda _, row_id=row_id, dropdown=event_category_dropdown: self.update_classification(row_id=row_id, dropdown=dropdown))
+            row_id = row['id']
+            action_button.clicked.connect(lambda _, row_id=row_id, dropdown=event_category_dropdown: self.api_client.update_classification(row_id=row_id, classification=dropdown.currentText()))
             action_button.clicked.connect(self._delete_record)
 
         self._postconfigure_table()
 
     def get_column_idx(self, name: str) -> int:
-        return list(self.COLUMN_CONFIGS).index(name)
-    
-    def get_column(self, idx: str) -> Column:
-        column_key = list(self.COLUMN_CONFIGS)[idx]
-        return self.COLUMN_CONFIGS.get(column_key)
-    
-    def update_classification(self, row_id: str, dropdown: QComboBox) -> None:
-        classification = Classification(
-            class_ = dropdown.currentText(),
-            classified_at = datetime.datetime.now(),
-            classified_by = ClassificationRole.USER,
-            confidence = 100
-        )
+        return self.column_indices[name]
 
-        self.repository.update_classification(row_id=row_id, classification=classification, table=self.TABLE_NAME)
-    
     def _delete_record(self) -> None:
         button = self.sender()
 
@@ -118,12 +112,12 @@ class BrowserEventsTable(TelemetryTable):
         "title": Column(title="title", width=300),
         "event_start_time": Column(title="Event Start Time", text_alignment="center"),
         "event_end_time": Column(title="Event End Time", text_alignment="center"),
-        "confidence": Column(title="Confidence", width=100, text_alignment="left"),
+        "model_confidence": Column(title="Confidence", width=100, text_alignment="left"),
         "class": Column(title="Proposed Class", width=100, text_alignment="center"),
         "action": Column(title="Action", width=75, text_alignment="center"),
     }
-    def __init__(self, repository: TelemetryRepository):
-        super().__init__(repository)
+    def __init__(self, api_client: "TelemetryAPIClient"):
+        super().__init__(api_client)
         self.populate_table(os_event_id=None)
 
     def populate_table(self, os_event_id: str | None = None) -> None:
@@ -131,7 +125,7 @@ class BrowserEventsTable(TelemetryTable):
             self.setRowCount(0)
             return
 
-        events = self.repository.get_events(query=SELECT_BROWSER_EVENTS_QUERY, params=(os_event_id,))
+        events = self.api_client.get_events(table=self.TABLE_NAME, params=(os_event_id,))
         self._populate_table(events)
 
 class OsEventsTable(TelemetryTable):
@@ -144,30 +138,36 @@ class OsEventsTable(TelemetryTable):
         "executable": Column(title="Executable", width=200),
         "event_start_time": Column(title="Event Start Time", text_alignment="center"),
         "event_end_time": Column(title="Event End Time", text_alignment="center"),
-        "confidence": Column(title="Confidence", width=100, text_alignment="left"),
+        "model_confidence": Column(title="Confidence", width=100, text_alignment="left"),
         "class": Column(title="Proposed Class", width=100, text_alignment="center"),
         "action": Column(title="Action", width=75, text_alignment="center"),
+        "has_browser_events": Column(title="Has Browser Events", width=150, text_alignment="center", hidden=True),
     }
-    def __init__(self, repository: TelemetryRepository):
-        super().__init__(repository)
+    def __init__(self, api_client: "TelemetryAPIClient"):
+        super().__init__(api_client)
+
         self.populate_table()
+        self.itemClicked.connect(self.show_events_table) # so that the signal gets created only once
     
-    
+    def get_cell_value(self, row_idx: int, column_name: str) -> str | None:
+        item = self.item(row_idx, self.get_column_idx(column_name))
+        return item.text() if item else None
+
     def show_events_table(self, item: QTableWidgetItem) -> None:
         row_idx = item.row()
 
-        event_id = self.item(row_idx, 1).text()
-        event_executable = self.item(row_idx, 3).text()
+        event_id = self.get_cell_value(row_idx, "event_id")
+        event_executable = self.get_cell_value(row_idx, "executable")
+        has_browser_events = self.get_cell_value(row_idx, "has_browser_events")
 
-        if event_executable in BrowserEvent.BROWSER_SOURCES:
+        if has_browser_events == '1':
             self.os_event_selected.emit(event_id)
         else:
             self.os_event_selected.emit("")
         
     def populate_table(self) -> None:
-        events = self.repository.get_events(query=SELECT_OS_EVENTS_QUERY)
+        events = self.api_client.get_events(table=self.TABLE_NAME)
         self._populate_table(events)
-        self.itemClicked.connect(self.show_events_table)
 
         
 

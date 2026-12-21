@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 from datetime import datetime 
 from urllib.parse import urlsplit
 
-from server.processing_layer.event import Event, OperatingSystemEvent, BrowserEvent
+from event_processor.event import Event, OperatingSystemEvent, BrowserEvent
 
 @dataclass(slots=True)
 class EnrichedEvent:

@@ -2,18 +2,17 @@ import joblib
 import pandas as pd
 import numpy as np
 
-from ollama import chat
-from server.processing_layer.enums import EventCategory
+# from ollama import chat
+from telemetry_shared.enums import EventCategory, ClassificationRole
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
-from server.shared.configs import MODEL_PATH
-from .enums import ClassificationRole
+from shared.configs import MODEL_PATH
 from typing import TYPE_CHECKING, ClassVar
-from server.logs.logger import logger, logging_context
+from logs.logger import logger, logging_context
 
 if TYPE_CHECKING:
-    from server.event_classifier.pipeline import EnrichedEvent
+    from event_classifier.pipeline import EnrichedEvent
 
 class Classifier(ABC):
     def classify(self, event: "EnrichedEvent") -> tuple[float, EventCategory]:
@@ -58,17 +57,18 @@ class MLClassifier(Classifier):
 
 class LLMClassifier(Classifier):
     def _classify(self, event: "EnrichedEvent" = None) -> tuple[float, EventCategory]:
-        response = chat(
-            model="qwen3:4b",
-            messages=[
-                {
-                    "role": "user",
-                    "content": "Categorize Chrome - Stack Overflow"
-                }
-            ]
-        )
+        # response = chat(
+        #     model="qwen3:4b",
+        #     messages=[
+        #         {
+        #             "role": "user",
+        #             "content": "Categorize Chrome - Stack Overflow"
+        #         }
+        #     ]
+        # )
 
-        print(response.message.content)
+        # print(response.message.content)
+        pass
 
 
 @dataclass(slots=True)
