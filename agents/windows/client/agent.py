@@ -10,7 +10,7 @@ import threading
 import os
 
 from client.api import WindowsAgentServer
-from telemetry_shared.models import OSEvent, OS_EVENTS_ADAPTER
+from telemetry_shared.models import OSEvent, OS_EVENT_ADAPTER
 from telemetry_shared.utils import create_db_connection, validate_env_variable
 from db.repository import EventRepository
 from db.init_db import init_db
@@ -18,11 +18,16 @@ from dotenv import load_dotenv
 from queue import Queue, Empty
 from collections import deque
 from shared.configs import QUEUE_DB_PATH
+from confluent_kafka import Producer
 load_dotenv()
 
+KAFKA_SERVER = os.getenv("KAFKA_BOOTSTRAP_SERVERS")
+KAFKA_TOPIC = os.getenv("KAFKA_TOPIC")
+
 class WindowsEventListener:
-    def __init__(self, event_queue: Queue, browser_event_queue: Queue, queue_repository: EventRepository):
+    def __init__(self, event_queue: Queue, browser_event_queue: Queue, queue_repository: EventRepository, producer: Producer):
         self.repository = queue_repository
+        self.producer = producer
         self.event_queue = event_queue
         self.event = None
         self.recent_windows = deque(maxlen=5)
@@ -56,7 +61,8 @@ class WindowsEventListener:
             win32con.WINEVENT_OUTOFCONTEXT
         )
 
-    def get_process_info(self, window_id: str):
+    @staticmethod
+    def get_process_info(window_id: str):
         _, pid = win32process.GetWindowThreadProcessId(window_id)
         try:
             process = psutil.Process(pid)
@@ -64,8 +70,8 @@ class WindowsEventListener:
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             return "Unknown", None
 
-
-    def get_publisher_name(self, exe_path):
+    @staticmethod
+    def get_publisher_name(exe_path):
         try:
             lang, codepage = win32api.GetFileVersionInfo(
                 exe_path,
@@ -90,6 +96,25 @@ class WindowsEventListener:
             event.sent_at = None
         self.repository.upsert_events(events=data, are_acknowledged=False)
 
+    def send(self, event: OSEvent):
+        try:
+            event.sent_at = time.time_ns() // 1_000_000
+            self.producer.produce(
+                topic=KAFKA_TOPIC,
+                key=event.id,
+                value=OS_EVENT_ADAPTER.dump_json(event)
+            )
+            self.repository.upsert_events(events=[event], are_acknowledged=True)
+            self.retry_delay = 60
+            self.next_retry_at = 0
+            print(f'Sent an event: {event.executable} - {event.id}')
+        except Exception as e:
+            print(f"Failed to send event: {e}")
+
+            self._store_pending_events([event])
+            self.next_retry_at = time.monotonic() + self.retry_delay
+            print(f"Next retry in {self.retry_delay} seconds.")
+
     def _monitor_queue(self):
 
         while True:
@@ -102,36 +127,8 @@ class WindowsEventListener:
                     self._store_pending_events(data)
                     continue
 
-                try:
-                    for event in data:
-                        event.sent_at = time.time_ns() // 1_000_000
-                    response = requests.post(
-                        f"http://{TELEMETRY_SERVER_HOST}:{TELEMETRY_SERVER_PORT}/os_event",
-                        data=OS_EVENTS_ADAPTER.dump_json(data),
-                        headers={"Content-Type": "application/json"},
-                        timeout=10
-                    )
-                    response.raise_for_status()
-
-                    self.repository.upsert_events(events=data, are_acknowledged=True)
-
-                    self.retry_delay = 60
-                    self.next_retry_at = 0
-                    print(f'Sent a batch of events: {len(data)} events')
-
-                except requests.RequestException as e:
-                    print(f"API is unavailable: {e}")
-                    self._store_pending_events(data)
-
-                    self.next_retry_at = time.monotonic() + self.retry_delay
-
-                    print(f"Next retry in {self.retry_delay} seconds.")
-
-                    # Increasing the retry delay before the next request
-                    self.retry_delay = min(
-                        self.retry_delay * 2,
-                        self.max_retry_delay
-                    )
+                for event in data:
+                    self.send(event)
 
             finally:
                 self.event_queue.task_done()
@@ -190,6 +187,7 @@ if __name__=='__main__':
     event_queue = Queue()
     db = create_db_connection(QUEUE_DB_PATH, mode="row_factory")
     repository = EventRepository(db)
+    producer = Producer({'bootstrap.servers': KAFKA_SERVER})
     server = WindowsAgentServer(host=TELEMETRY_SERVER_HOST, port=WINDOWS_AGENT_SERVER_HOST)
     listener = WindowsEventListener(event_queue, browser_event_queue=server.event_queue, queue_repository=repository)
 

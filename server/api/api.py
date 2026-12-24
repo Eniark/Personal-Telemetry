@@ -38,26 +38,6 @@ event_processor = EventProcessor(repository, [
     # llm_classifier
 ])
 
-@app.post("/os_event")
-async def os_event_endpoint(payload: list[OSEventSchema]):
-    with logging_context("API"):
-        for event in payload:
-            event = OperatingSystemEvent.from_schema(event)
-            logger.info(f"OS Event: {event.process} - {event.id} - Browser Events: {len(event.related_browser_events)}")
-            with tracer.start_as_current_span('handle_os_event') and logging_context("Event Processor"):
-                event_processor.handle_os_event(event)
-        return {"ok": True}
-
-@app.post("/phone_event")
-async def phone_event_endpoint(payload: list[PhoneEventSchema]): # the phone sends batches every 15 minutes
-    with logging_context("API"):
-        for phone_event in payload:
-            event = PhoneMapper.to_os_event(phone_event)
-            logger.info(f"Phone Event: {event.process} - {event.id}")
-            with tracer.start_as_current_span('handle_phone_event') and logging_context("Event Processor"):
-                event_processor.handle_os_event(event)
-        return {"ok": True}
-
 @app.put("/update_classification")
 async def update_classification_endpoint(payload: dict):
     event_id = payload.get("event_id")
