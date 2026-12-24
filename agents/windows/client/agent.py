@@ -93,7 +93,7 @@ class WindowsEventListener:
     def _monitor_queue(self):
 
         while True:
-            data = [event_queue.get()]
+            data = [self.event_queue.get()]
             pending_events = self.repository.get_pending_events()
             data.extend(pending_events)
             
@@ -134,7 +134,7 @@ class WindowsEventListener:
                     )
 
             finally:
-                event_queue.task_done()
+                self.event_queue.task_done()
 
 
     def collect_browser_events(self):
@@ -143,6 +143,7 @@ class WindowsEventListener:
         while True:
             try:
                 events.append(self.browser_event_queue.get_nowait())
+
             except Empty:
                 break
 
@@ -190,7 +191,7 @@ if __name__=='__main__':
     db = create_db_connection(QUEUE_DB_PATH, mode="row_factory")
     repository = EventRepository(db)
     server = WindowsAgentServer(host=TELEMETRY_SERVER_HOST, port=WINDOWS_AGENT_SERVER_HOST)
-    listener = WindowsEventListener(event_queue, browser_event_queue=event_queue, queue_repository=repository)
+    listener = WindowsEventListener(event_queue, browser_event_queue=server.event_queue, queue_repository=repository)
 
     server.start()
     listener.monitor_queue()
