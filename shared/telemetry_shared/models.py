@@ -20,3 +20,4 @@ class OSEvent(BaseModel):
 
 BROWSER_EVENTS_ADAPTER = TypeAdapter(list[BrowserEvent])
 OS_EVENTS_ADAPTER = TypeAdapter(list[OSEvent])
+OS_EVENT_ADAPTER = TypeAdapter(OSEvent)
