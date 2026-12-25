@@ -1,22 +1,17 @@
-import uvicorn
 import os
 import logs.tracing
 
-from fastapi import FastAPI, Query
 from shared.configs import DB_PATH
 from telemetry_shared.utils import create_db_connection, validate_env_variable
 from event_processor.event import PhoneMapper
 from event_processor.processor import EventProcessor, TelemetryRepository, OperatingSystemEvent
-from shared.configs import LISTEN_TO_ALL_DEVICES
 from api.models import PhoneEventSchema, OSEventSchema
 from event_classifier.classifier import HardCodedClassifier, MLClassifier, LLMClassifier
 from event_classifier.pipeline import ClassifierPipeline
 from event_classifier.event_feature_extractor import EventFeatureExtractor
 from dotenv import load_dotenv
 from logs.logger import logger, logging_context
-# from .middleware import register_middleware
 from opentelemetry import trace
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from confluent_kafka import Consumer
 
 load_dotenv()

@@ -189,7 +189,7 @@ if __name__=='__main__':
     repository = EventRepository(db)
     producer = Producer({'bootstrap.servers': KAFKA_SERVER})
     server = WindowsAgentServer(host=TELEMETRY_SERVER_HOST, port=WINDOWS_AGENT_SERVER_HOST)
-    listener = WindowsEventListener(event_queue, browser_event_queue=server.event_queue, queue_repository=repository)
+    listener = WindowsEventListener(event_queue, browser_event_queue=server.event_queue, queue_repository=repository, producer=producer)
 
     server.start()
     listener.monitor_queue()
