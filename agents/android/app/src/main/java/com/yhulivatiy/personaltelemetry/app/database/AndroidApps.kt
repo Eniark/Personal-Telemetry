@@ -11,7 +11,7 @@ import androidx.room.PrimaryKey
 )
 data class AndroidApps(
     @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
+    val id: Long = 0, // Not generating a UUID here on purpose as I want to simualate bad data source quality
     val packageName: String,
     val appName: String?,
     val description: String?,
