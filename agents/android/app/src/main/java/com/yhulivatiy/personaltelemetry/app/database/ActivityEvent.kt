@@ -19,7 +19,7 @@ data class ActivityEvent(
 
 ) {
     override fun toString(): String {
-        return "ActivityEvent(id=$id, packageName=$packageName, eventStartTime=$eventStartTime, eventEndTime=$eventEndTime"
+        return "ActivityEvent(id=$id, packageName=$packageName, eventStartTime=$eventStartTime, eventEndTime=$eventEndTime)"
     }
 
 }

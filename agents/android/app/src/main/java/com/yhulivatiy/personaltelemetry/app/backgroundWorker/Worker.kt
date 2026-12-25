@@ -79,9 +79,13 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
 
             // send events to the DB
             // =============================
-            Log.d("All Apps", allApps.toString())
-            Log.d("All Events", collectedEvents.toString())
-            Log.d("Enriched Events", enrichedEvents.toString())
+            Log.d("APP-LOGS:All Apps", "# of Apps = ${allApps.size} | Apps = ${allApps}")
+            Log.d("APP-LOGS:All Events", "# of Events = ${collectedEvents.size} | Events = ${collectedEvents}")
+            Log.d("APP-LOGS:Enriched Events", "# of Enriched Events = ${enrichedEvents.size} | Enriched Event = ${enrichedEvents}")
+            val badooEvents = collectedEvents.filter {
+                it.packageName.contains("badoo", ignoreCase = true)
+            }
+
             repository.saveEventsToLocalDb(enrichedEvents)
             repository.removeSystemEvents() // Clean up system events
             // =============================
@@ -93,7 +97,7 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
             val pendingEvents = repository.getUnsentEvents()
             enrichedEvents += pendingEvents;
 
-            Log.d("APP-LOGS:SentToAPI", "$apiHealthy, ${enrichedEvents.size > 5}")
+            Log.d("APP-LOGS:SentToAPI", "API is available? $apiHealthy | Number of events > 5? ${enrichedEvents.size > 5}")
             if (apiHealthy && enrichedEvents.size > 5) {
                 repository.sendEventsToAPI(enrichedEvents)
                 Log.d("APP-LOGS:SentToAPI", "${enrichedEvents.size}, $enrichedEvents")
@@ -172,24 +176,30 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
         val event = UsageEvents.Event() // Gives a generator of Events that have duplicate entries.
         val activityEvents = mutableListOf<ActivityEvent>()
         val sessions  = mutableMapOf<String, ActivityEvent>()
+        val completedSessions = mutableListOf<ActivityEvent>()
 
         // create a map with paired start and end time to combat the duplicate entries from above.
         // =================================================
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
+
+            val key = event.packageName
+
             when (event.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    val session = sessions.getOrPut(event.packageName) {
+                    sessions.getOrPut(key) {
                         ActivityEvent(
-                            packageName = event.packageName
+                            packageName = event.packageName,
+                            eventStartTime = event.timeStamp
                         )
                     }
-                    session.eventStartTime = event.timeStamp
                 }
 
-                UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    val session = sessions[event.packageName] ?: continue
+                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    val session = sessions.remove(key) ?: continue
+
                     session.eventEndTime = event.timeStamp
+                    completedSessions.add(session)
                 }
             }
         }
@@ -197,7 +207,7 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
 
         // Get the appName. Filter out events without a eventEndTime
         // =================================================
-        for (event in sessions.values) {
+        for (event in completedSessions) {
 
             val isSystem = try {
                 val appInfo = pm.getApplicationInfo(event.packageName, 0)
