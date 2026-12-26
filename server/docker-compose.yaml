@@ -51,7 +51,7 @@ services:
   telemetry-consumer:
     image: telemetry-server:latest
     container_name: telemetry-consumer
-    command: ["python", "-m", "consumer.consumer"]
+    command: ["python", "-m", "bronze_layer.consumer"]
 
     depends_on:
       kafka-init:
@@ -62,6 +62,8 @@ services:
       KAFKA_TOPIC: ${KAFKA_TOPIC}
       TELEMETRY_SERVER_PORT: ${TELEMETRY_SERVER_PORT}
       TELEMETRY_SERVER_HOST: ${TELEMETRY_SERVER_HOST}
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       PYTHONUNBUFFERED: 1
 
     volumes:

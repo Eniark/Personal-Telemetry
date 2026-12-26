@@ -8,15 +8,11 @@ from telemetry_shared.utils import create_db_connection, validate_env_variable
 # from db.repository import TelemetryRepository
 from telemetry_shared.models import PhoneEvent, OSEvent, PhoneMapper, OS_EVENT_ADAPTER
 from api.middleware import register_middleware
-from dotenv import load_dotenv
 from logs.logger import logger, logging_context
 from opentelemetry import trace
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from confluent_kafka import Producer
 from contextlib import asynccontextmanager
-
-load_dotenv()
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

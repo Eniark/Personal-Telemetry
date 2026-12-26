@@ -20,3 +20,6 @@ DB_PATH = SERVER_ROOT / "db" / DB_NAME
 
 # Classifier configs
 MODEL_PATH = SERVER_ROOT / 'event_classifier'/ 'event_classifier.joblib'
+
+# Bronze Layer configs
+S3_BUCKET_NAME = "telemetry"
