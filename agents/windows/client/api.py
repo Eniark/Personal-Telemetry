@@ -1,6 +1,6 @@
 import uvicorn
 
-from shared.models import BrowserEvent
+from telemetry_shared.models import BrowserEvent
 from fastapi import FastAPI
 from threading import Thread
 from queue import Queue

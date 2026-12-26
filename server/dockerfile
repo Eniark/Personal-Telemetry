@@ -14,4 +14,4 @@ WORKDIR server
 
 EXPOSE ${TELEMETRY_SERVER_PORT}
 
-CMD ["python", "-m", "consumer.consumer"]
+CMD ["python", "-m", "api.api"]
