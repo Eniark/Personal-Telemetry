@@ -8,9 +8,10 @@ import psutil
 import win32api
 import threading
 import os
+import uuid
 
 from client.api import WindowsAgentServer
-from shared.models import OS_EVENTS_ADAPTER, OSEvent
+from telemetry_shared.models import OS_EVENTS_ADAPTER, UnfinishedOSEvent
 from telemetry_shared.utils import create_db_connection, validate_env_variable
 from db.repository import EventRepository
 from db.init_db import init_db
@@ -97,25 +98,25 @@ class WindowsEventListener:
         self.repository.upsert_events(events=data, are_acknowledged=False)
 
 
-    def send(self, events: list[OSEvent]):
+    def send(self, events: list[UnfinishedOSEvent]):
         try:
             for event in events:
                 event.sent_at = time.time_ns() // 1_000_000
             response = requests.post(
                 f"http://127.0.0.1:{TELEMETRY_SERVER_PORT}/os_event",
-                data=OS_EVENTS_ADAPTER.dump_json([event]),
+                data=OS_EVENTS_ADAPTER.dump_json(events),
                 headers={"Content-Type": "application/json"},
                 timeout=10
             )
             response.raise_for_status()
-            self.repository.upsert_events(events=[event], are_acknowledged=True)
+            self.repository.upsert_events(events=events, are_acknowledged=True)
             self.retry_delay = 60
             self.next_retry_at = 0
             print(f'Sent an event: {event.executable} - {event.id}')
         except requests.RequestException as e:
             print(f"API is unavailable: {e}")
 
-            self._store_pending_events([event])
+            self._store_pending_events(events)
             self.next_retry_at = time.monotonic() + self.retry_delay
             print(f"Next retry in {self.retry_delay} seconds.")
 
@@ -172,7 +173,8 @@ class WindowsEventListener:
                     self.event_queue.put(self.event)
 
 
-                self.event = OSEvent(
+                self.event = UnfinishedOSEvent(
+                    id=str(uuid.uuid4()),
                     executable=executable,
                     title=buffer.value,
                     publisher=publisher_name,
