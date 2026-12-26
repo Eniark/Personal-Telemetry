@@ -1,3 +1,5 @@
+boto3==1.45.8
+botocore==1.45.8
 confluent-kafka==2.16.2
 fastapi==0.147.0
 joblib==1.6.0
@@ -20,9 +22,7 @@ opentelemetry-sdk==1.45.1
 opentelemetry-semantic-conventions==0.66b1
 opentelemetry-util-http==0.66b1
 pandas==3.1.0
-pydantic==2.14.1
-pytest==9.2.0
-python-dotenv==1.2.4
+pyarrow==27.0.0
 scikit-learn==1.9.0
 telemetry-shared==0.1.0
 uvicorn==0.54.0

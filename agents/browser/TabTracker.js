@@ -9,7 +9,13 @@ export class TabTracker {
 
     async saveCurrentSession(tab) {
         if (!this.userTracked || !tab) return;
- 
+        console.log({
+                    id: tab.id,
+                    url: tab.url,
+                    title: tab.title,
+                    eventStartTime: tab.eventStartTime,
+                    eventEndTime: Date.now()
+                })
         try {
             const res = await fetch(`${API_ADDRESS}/browser_event`, {
                 method: "POST",
@@ -17,6 +23,7 @@ export class TabTracker {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
+                    id: tab.id,
                     url: tab.url,
                     title: tab.title,
                     eventStartTime: tab.eventStartTime,
@@ -40,7 +47,7 @@ export class TabTracker {
         try {
             const tab = await chrome.tabs.get(tabId);
             this.previousTab = this.currentTab;
-            this.currentTab = new Tab(tab.id, tab.url, tab.title, Date.now());
+            this.currentTab = new Tab(crypto.randomUUID(), tab.url, tab.title, Date.now());
             this.userTracked = true;
         }
         catch {
