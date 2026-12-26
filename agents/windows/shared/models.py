@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, TypeAdapter
 from uuid import uuid4
 
+
 class BrowserEvent(BaseModel):
     url: str
     title: str
@@ -17,6 +18,7 @@ class OSEvent(BaseModel):
     recent_windows: list["OSEvent"] = Field(default_factory=list)
     browser_events: list[BrowserEvent] = Field(default_factory=list)
     sent_at: int | None = None
+
 
 BROWSER_EVENTS_ADAPTER = TypeAdapter(list[BrowserEvent])
 OS_EVENTS_ADAPTER = TypeAdapter(list[OSEvent])
