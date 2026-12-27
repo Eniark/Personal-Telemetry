@@ -46,10 +46,12 @@ class TelemetryRepository(
     }
 
 
-    suspend fun sendEventsToAPI(events: List<MetadataStrippedActivityEvent>): Unit {
+    suspend fun sendEventsToAPI(events: List<MetadataStrippedActivityEvent>): Boolean {
         val response = api.sendEvents(events)
         if (response.isSuccessful)
             activityEventDao.markAsSent(events.map { it.id })
+
+        return response.isSuccessful
     }
 
     suspend fun getAppInformation(packageName: String): AppInfo {

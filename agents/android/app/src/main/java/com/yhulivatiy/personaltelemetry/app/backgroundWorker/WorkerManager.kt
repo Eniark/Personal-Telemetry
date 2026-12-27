@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
@@ -28,27 +29,42 @@ class WorkerManager (
 
 
     fun startTracking() {
-
         val request = PeriodicWorkRequestBuilder<CustomWorker>(
-            CustomWorker.TRACKING_WINDOW_MINUTES, TimeUnit.MINUTES
+            CustomWorker.TRACKING_WINDOW_MINUTES,
+            TimeUnit.MINUTES
         )
-        .build()
+            .setInitialDelay(
+                getInitialDelay(),
+                TimeUnit.MILLISECONDS
+            )
+            .build()
 
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(UNIQUE_WORKER_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request)
-
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(
+                UNIQUE_WORKER_NAME,
+                ExistingPeriodicWorkPolicy.REPLACE,
+                request
+            )
 
 //        val request = OneTimeWorkRequestBuilder<CustomWorker>(
 //        )
 //            .build()
 //        WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORKER_NAME, ExistingWorkPolicy.REPLACE, request)
+        Log.d("APP-Logs:Worker", "Started the worker")
     }
 
     fun stopTracking() {
         WorkManager
             .getInstance(context)
             .cancelUniqueWork(UNIQUE_WORKER_NAME)
+        Log.d("APP-Logs:Worker", "Stopped the worker")
+
     }
 
+    private fun getInitialDelay(): Long {
+        val interval = TimeUnit.MINUTES.toMillis(15)
+        val now = System.currentTimeMillis()
+
+        return (interval - now % interval) % interval
+    }
 }

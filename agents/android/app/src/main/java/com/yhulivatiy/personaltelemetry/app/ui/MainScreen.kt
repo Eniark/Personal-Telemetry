@@ -51,6 +51,9 @@ import androidx.compose.ui.draw.shadow
 import com.yhulivatiy.personaltelemetry.app.utils.WakeOnLan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
@@ -71,6 +74,9 @@ fun TelemetryApp(viewModel: TelemetryViewModel) {
     val numberOfStoredEvents by viewModel.numberOfStoredEvents.collectAsState(0)
     val numberOfSentEvents by viewModel.numberOfSentEvents.collectAsState(0)
     val isTracking by viewModel.isTracking.collectAsStateWithLifecycle()
+
+    val lastWorkerRun by viewModel.lastWorkerRun.collectAsStateWithLifecycle(initialValue = null)
+    val lastApiSync by viewModel.lastApiSync.collectAsStateWithLifecycle(initialValue = null)
 
     // Drawer state
     val drawerState = rememberDrawerState(
@@ -204,7 +210,9 @@ fun TelemetryApp(viewModel: TelemetryViewModel) {
                 statusText,
                 statusColor,
                 numberOfSentEvents,
-                numberOfStoredEvents
+                numberOfStoredEvents,
+                lastWorkerRun,
+                lastApiSync
             )
         }
     }
@@ -270,6 +278,8 @@ fun StatusSection(
     statusColor: Color,
     numberOfSentEvents: Int,
     numberOfStoredEvents: Int,
+    lastWorkerRun: Long?,
+    lastApiSync: Long?
 ) {
     Column(
         modifier = Modifier
@@ -284,6 +294,12 @@ fun StatusSection(
         Spacer(modifier = Modifier.height(16.dp))
 
         TableRow("Sent events:", numberOfSentEvents.toString())
+        Spacer(modifier = Modifier.height(16.dp))
+
+        TableRow("Last worker run:",formatTimestamp(lastWorkerRun))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        TableRow("Last API sync:",formatTimestamp(lastApiSync))
     }
 }
 
@@ -381,4 +397,13 @@ fun PermissionWifiAccessButton(hasLocationPermission: Boolean, setLocationPermis
             fontWeight = FontWeight.Bold
         )
     }
+}
+
+fun formatTimestamp(timestamp: Long?): String {
+    if (timestamp == null) return "Never"
+
+    return SimpleDateFormat(
+        "dd MMM, HH:mm:ss",
+        Locale.getDefault()
+    ).format(Date(timestamp))
 }

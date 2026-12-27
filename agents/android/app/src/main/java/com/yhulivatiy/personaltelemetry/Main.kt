@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import com.yhulivatiy.personaltelemetry.app.backgroundWorker.WorkerManager
+import com.yhulivatiy.personaltelemetry.app.backgroundWorker.WorkerStatusStore
 import com.yhulivatiy.personaltelemetry.app.database.AppDatabase.Companion.getDatabase
 import com.yhulivatiy.personaltelemetry.app.repository.ApiClient
 import com.yhulivatiy.personaltelemetry.app.repository.GooglePlayScraper
@@ -29,7 +30,8 @@ class Main : ComponentActivity() {
 //            database.androidAppsDao().clearTable()
 //        }
         val workerManager = WorkerManager(applicationContext)
-        TelemetryViewModelFactory(workerManager, repository)
+        val workerStatusStore = WorkerStatusStore(applicationContext)
+        TelemetryViewModelFactory(workerManager, repository, workerStatusStore)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

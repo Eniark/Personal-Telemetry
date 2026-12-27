@@ -19,10 +19,15 @@ import java.util.UUID
 
 class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) { // Android can run this piece of code in the background asynchronously
 
+    private val workerStatusStore =
+        WorkerStatusStore(applicationContext)
+
     override suspend fun doWork(): Result {
         return try {
 
             Log.d("APP-LOGS:WORKER", "===WORKER STARTING===")
+            workerStatusStore.recordWorkerRun()
+
             val db = getDatabase(applicationContext)
             val repository = TelemetryRepository(
                 db.activityEventDao(),
@@ -98,7 +103,11 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
 
             Log.d("APP-LOGS:SentToAPI", "API is available? $apiHealthy | Number of events > 5? ${enrichedEvents.size > 5}")
             if (apiHealthy && metadataStrippedEnrichedEvents.size > 5) {
-                repository.sendEventsToAPI(metadataStrippedEnrichedEvents)
+                val sent = repository.sendEventsToAPI(metadataStrippedEnrichedEvents)
+
+                if (sent)
+                    workerStatusStore.recordApiSync()
+
                 Log.d("APP-LOGS:SentToAPI", "${metadataStrippedEnrichedEvents.size}, $metadataStrippedEnrichedEvents")
             }
             // =============================

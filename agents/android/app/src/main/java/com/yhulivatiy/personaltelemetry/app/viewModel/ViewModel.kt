@@ -7,13 +7,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.yhulivatiy.personaltelemetry.app.backgroundWorker.WorkerManager
+import com.yhulivatiy.personaltelemetry.app.backgroundWorker.WorkerStatusStore
 import com.yhulivatiy.personaltelemetry.app.repository.TelemetryRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class TelemetryViewModel(
     private val repository: TelemetryRepository,
-    public val workerManager: WorkerManager
+    public val workerManager: WorkerManager,
+    private val workerStatusStore: WorkerStatusStore
 ): ViewModel()  {
 
     var hasUsageStatsPermissions by mutableStateOf(false)
@@ -51,18 +53,23 @@ class TelemetryViewModel(
         }
     }
 
+    val lastWorkerRun = workerStatusStore.lastWorkerRun
+
+    val lastApiSync = workerStatusStore.lastApiSync
+
 }
 
 
 class TelemetryViewModelFactory( // the factory was created because Android specifically manages the viewModel. When creating manually a new TelemetryViewModel -> Android stops managing it, so when a screen rotates -> the TelemetryViewModel is recreated and all state is lost.
     private val workerManager: WorkerManager,
-    private val repository: TelemetryRepository
+    private val repository: TelemetryRepository,
+    private val workerStatusStore: WorkerStatusStore
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(TelemetryViewModel::class.java)) { // Checks is TelemetryViewModel inherits from ViewModel class
-            return TelemetryViewModel(repository, workerManager) as T
+            return TelemetryViewModel(repository, workerManager, workerStatusStore) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
