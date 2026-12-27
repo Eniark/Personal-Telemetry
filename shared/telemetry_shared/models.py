@@ -24,9 +24,6 @@ class PhoneEvent(BaseEvent):
     app_name: str | None = None
     description: str | None = None
     developer: str | None = None
-    sent_to_api: bool
-    is_verified: bool
-    is_system_event: bool
 
 
 class BrowserEvent(BaseEvent):

@@ -10,17 +10,24 @@ import android.content.pm.ApplicationInfo
 import com.yhulivatiy.personaltelemetry.app.database.ActivityEvent
 import com.yhulivatiy.personaltelemetry.app.database.AndroidApps
 import com.yhulivatiy.personaltelemetry.app.database.AppDatabase.Companion.getDatabase
+import com.yhulivatiy.personaltelemetry.app.database.MetadataStrippedActivityEvent
 import com.yhulivatiy.personaltelemetry.app.repository.ApiClient
 import com.yhulivatiy.personaltelemetry.app.repository.GooglePlayScraper
 import com.yhulivatiy.personaltelemetry.app.repository.TelemetryRepository
 import com.yhulivatiy.personaltelemetry.app.system.ConnectivityService
+import java.util.UUID
 
 class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) { // Android can run this piece of code in the background asynchronously
+
+    private val workerStatusStore =
+        WorkerStatusStore(applicationContext)
 
     override suspend fun doWork(): Result {
         return try {
 
             Log.d("APP-LOGS:WORKER", "===WORKER STARTING===")
+            workerStatusStore.recordWorkerRun()
+
             val db = getDatabase(applicationContext)
             val repository = TelemetryRepository(
                 db.activityEventDao(),
@@ -44,8 +51,8 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
             // Load known apps from local DB
             val knownAppsMap = allApps.associateBy { it.packageName }
 
-            var (knownEvents, newEvents) = splitIntoKnownAndUnknown(knownAppsMap, nonSystemEvents)
-            var newApps = newEvents.map {
+            val (knownEvents, newEvents) = splitIntoKnownAndUnknown(knownAppsMap, nonSystemEvents)
+            val newApps = newEvents.map {
                 AndroidApps(
                     packageName = it.packageName,
                     appName = it.appName,
@@ -79,12 +86,8 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
 
             // send events to the DB
             // =============================
-            Log.d("APP-LOGS:All Apps", "# of Apps = ${allApps.size} | Apps = ${allApps}")
-            Log.d("APP-LOGS:All Events", "# of Events = ${collectedEvents.size} | Events = ${collectedEvents}")
+            Log.d("APP-LOGS:All Apps", "# of Apps = ${allApps.filter { !it.isSystem }.size} | Apps = ${allApps}")
             Log.d("APP-LOGS:Enriched Events", "# of Enriched Events = ${enrichedEvents.size} | Enriched Event = ${enrichedEvents}")
-            val badooEvents = collectedEvents.filter {
-                it.packageName.contains("badoo", ignoreCase = true)
-            }
 
             repository.saveEventsToLocalDb(enrichedEvents)
             repository.removeSystemEvents() // Clean up system events
@@ -96,11 +99,16 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
             // fetch events which were not sent yet
             val pendingEvents = repository.getUnsentEvents()
             enrichedEvents += pendingEvents;
+            val metadataStrippedEnrichedEvents = enrichedEvents.map { it.toMetadataStripped() }
 
             Log.d("APP-LOGS:SentToAPI", "API is available? $apiHealthy | Number of events > 5? ${enrichedEvents.size > 5}")
-            if (apiHealthy && enrichedEvents.size > 5) {
-                repository.sendEventsToAPI(enrichedEvents)
-                Log.d("APP-LOGS:SentToAPI", "${enrichedEvents.size}, $enrichedEvents")
+            if (apiHealthy && metadataStrippedEnrichedEvents.size > 5) {
+                val sent = repository.sendEventsToAPI(metadataStrippedEnrichedEvents)
+
+                if (sent)
+                    workerStatusStore.recordApiSync()
+
+                Log.d("APP-LOGS:SentToAPI", "${metadataStrippedEnrichedEvents.size}, $metadataStrippedEnrichedEvents")
             }
             // =============================
 
@@ -115,14 +123,9 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
     }
 
     fun splitIntoKnownAndUnknown(knownAppsMap: Map<String, AndroidApps>, nonSystemEvents: List<ActivityEvent>): Pair<List<ActivityEvent>, List<ActivityEvent>> {
-        val knownPackages = knownAppsMap.keys
-        val newEvents = nonSystemEvents.filter {
-            it.packageName !in knownPackages
+        return nonSystemEvents.partition {
+            it.packageName in knownAppsMap
         }
-        val knownEvents = nonSystemEvents.filter {
-            it.packageName !in newEvents.map { unknown -> unknown.packageName }
-        }
-        return knownEvents to newEvents
     }
 
     suspend fun enrichApps(apps: List<AndroidApps>, repository: TelemetryRepository): List<AndroidApps> {
@@ -175,7 +178,7 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
         val pm = applicationContext.packageManager
         val event = UsageEvents.Event() // Gives a generator of Events that have duplicate entries.
         val activityEvents = mutableListOf<ActivityEvent>()
-        val sessions  = mutableMapOf<String, ActivityEvent>()
+        val sessions = mutableMapOf<String, ActivityEvent>()
         val completedSessions = mutableListOf<ActivityEvent>()
 
         // create a map with paired start and end time to combat the duplicate entries from above.
@@ -189,6 +192,7 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
                     sessions.getOrPut(key) {
                         ActivityEvent(
+                            eventId = UUID.randomUUID().toString(),
                             packageName = event.packageName,
                             eventStartTime = event.timeStamp
                         )
@@ -236,6 +240,8 @@ class CustomWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
 
         return activityEvents
     }
+
+
 
     companion object {
         const val TRACKING_WINDOW_MINUTES: Long = 15; // Check every 15 minutes the past 15 minutes. Rolling window.

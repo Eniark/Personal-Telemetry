@@ -7,6 +7,7 @@ import com.yhulivatiy.personaltelemetry.app.database.ActivityEventDao
 import com.yhulivatiy.personaltelemetry.app.database.AndroidApps
 import com.yhulivatiy.personaltelemetry.app.database.AndroidAppsDao
 import com.yhulivatiy.personaltelemetry.app.database.AppInfo
+import com.yhulivatiy.personaltelemetry.app.database.MetadataStrippedActivityEvent
 import kotlinx.coroutines.flow.Flow
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -45,10 +46,12 @@ class TelemetryRepository(
     }
 
 
-    suspend fun sendEventsToAPI(events: List<ActivityEvent>): Unit {
+    suspend fun sendEventsToAPI(events: List<MetadataStrippedActivityEvent>): Boolean {
         val response = api.sendEvents(events)
         if (response.isSuccessful)
             activityEventDao.markAsSent(events.map { it.id })
+
+        return response.isSuccessful
     }
 
     suspend fun getAppInformation(packageName: String): AppInfo {
@@ -78,7 +81,7 @@ interface TelemetryApi {
 
     @POST("phone_event")
     suspend fun sendEvents( // suspend = async
-        @Body events: List<ActivityEvent>
+        @Body events: List<MetadataStrippedActivityEvent>
     ): Response<Unit>
 
     @GET("health")
