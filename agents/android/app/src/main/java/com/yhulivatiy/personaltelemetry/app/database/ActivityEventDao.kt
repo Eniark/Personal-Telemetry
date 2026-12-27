@@ -11,26 +11,26 @@ interface ActivityEventDao {
     @Upsert
     suspend fun upsert(events: List<ActivityEvent>)
 
-    @Query("SELECT * FROM ActivityEvent WHERE isVerified=0")
+    @Query(ActivityEventQueries.GET_UNVERIFIED_EVENTS)
     suspend fun getUnverifiedEvents(): List<ActivityEvent>
 
-    @Query("SELECT * FROM ActivityEvent WHERE sentToApi=0")
+    @Query(ActivityEventQueries.GET_UNSENT_EVENTS)
     suspend fun getUnsentEvents(): List<ActivityEvent>
 
 
-    @Query("UPDATE ActivityEvent SET sentToApi = 1 WHERE id in (:ids)")
-    suspend fun markAsSent(ids: List<Long>)
+    @Query(ActivityEventQueries.MARK_AS_SENT)
+    suspend fun markAsSent(ids: List<String>)
 
-    @Query("DELETE FROM ActivityEvent")
+    @Query(ActivityEventQueries.CLEAR_TABLE)
     suspend fun clearTable();
 
-    @Query("DELETE FROM ActivityEvent WHERE isSystemEvent=1")
+    @Query(ActivityEventQueries.REMOVE_SYSTEM_EVENTS)
     suspend fun removeSystemEvents();
 
-    @Query("SELECT COUNT(*) FROM ActivityEvent WHERE isSystemEvent=0")
+    @Query(ActivityEventQueries.GET_STORED_EVENTS_COUNT)
     fun getStoredEventsCount(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM ActivityEvent where sentToApi = 1")
+    @Query(ActivityEventQueries.GET_SENT_EVENTS_COUNT)
     fun getSentEventsCount(): Flow<Int>
 
 }
